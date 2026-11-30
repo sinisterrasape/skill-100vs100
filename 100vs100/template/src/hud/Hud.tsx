@@ -1,0 +1,196 @@
+import { Interactive, interpolate, useCurrentFrame } from "remotion";
+import { EXPERIMENT, GROUPS, LABELS } from "../story/config";
+import { progressAt } from "../sim";
+import { BODY_FONT, COLORS, TITLE_FONT } from "./fonts";
+import { useTall } from "./layout";
+
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+
+// One side of the competitive progress bar
+const Race = ({ label, value, color, flip }: { label: string; value: number; color: string; flip?: boolean }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 14, flexDirection: flip ? "row-reverse" : "row" }}>
+    <div style={{ width: 150, textAlign: flip ? "left" : "right", color, fontFamily: TITLE_FONT, fontSize: 26, letterSpacing: 1 }}>{label}</div>
+    <div style={{ position: "relative", width: 300, height: 26, borderRadius: 13, background: "rgba(255,255,255,0.12)", overflow: "hidden" }}>
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          bottom: 0,
+          [flip ? "right" : "left"]: 0,
+          width: `${value}%`,
+          borderRadius: 13,
+          background: `linear-gradient(${flip ? 270 : 90}deg, ${color}aa, ${color})`,
+          boxShadow: `0 0 14px ${color}`,
+        }}
+      />
+      {[25, 50, 75].map((m) => (
+        <div key={m} style={{ position: "absolute", top: 4, bottom: 4, left: `${m}%`, width: 2, background: "rgba(0,0,0,0.25)" }} />
+      ))}
+    </div>
+    <div style={{ width: 96, textAlign: flip ? "right" : "left", color: "white", fontFamily: TITLE_FONT, fontSize: 30 }}>
+      {value.toFixed(value < 10 ? 1 : 0)}%
+    </div>
+  </div>
+);
+
+// Top HUD: experiment tag, live ship-progress race, week counter
+export const TopBar = ({ week, highlight }: { week: number; highlight: number }) => {
+  const frame = useCurrentFrame();
+  const tall = useTall();
+  const pa = progressAt("primeros", week);
+  const pb = progressAt("ultimos", week);
+  const glow = highlight * (0.6 + 0.4 * Math.sin(frame / 5));
+  return (
+    <>
+      <Interactive.Div
+        name="Experiment tag"
+        style={{
+          position: "absolute",
+          top: tall ? 330 : 28,
+          left: tall ? 60 : 36,
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          padding: "8px 18px",
+          borderRadius: 10,
+          background: "rgba(10,18,32,0.72)",
+          border: "2px solid rgba(255,255,255,0.18)",
+          color: "white",
+          fontFamily: BODY_FONT,
+          fontWeight: 900,
+          fontSize: 24,
+          letterSpacing: 3,
+        }}
+      >
+        <span style={{ width: 12, height: 12, borderRadius: 6, background: COLORS.red, opacity: 0.5 + 0.5 * Math.sin(frame / 6) }} />
+        {EXPERIMENT}
+      </Interactive.Div>
+      <Interactive.Div
+        name="Progress race"
+        style={{
+          position: "absolute",
+          top: tall ? 170 : 20,
+          left: "50%",
+          translate: "-50% 0",
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+          padding: "10px 22px 12px",
+          borderRadius: 14,
+          background: COLORS.panel,
+          border: `3px solid ${COLORS.panelBorder}`,
+          boxShadow: `0 0 ${30 * glow}px ${COLORS.yellow}`,
+          scale: 1 + 0.04 * glow,
+        }}
+      >
+        <div style={{ textAlign: "center", color: COLORS.yellow, fontFamily: TITLE_FONT, fontSize: 20, letterSpacing: 3, marginBottom: -2 }}>
+          {LABELS.progress}
+        </div>
+        <Race label={GROUPS.A.short} value={pa} color={COLORS.primeros} />
+        <Race label={GROUPS.B.short} value={pb} color={COLORS.ultimos} />
+      </Interactive.Div>
+      <Interactive.Div
+        name="Week counter"
+        style={{
+          position: "absolute",
+          top: tall ? 322 : 26,
+          right: tall ? 60 : 36,
+          padding: "8px 22px",
+          borderRadius: 10,
+          background: COLORS.wood,
+          border: "3px solid #4a2e17",
+          color: "#fff4dc",
+          fontFamily: TITLE_FONT,
+          fontSize: 34,
+          minWidth: 220,
+          textAlign: "center",
+        }}
+      >
+        SEMANA {Math.floor(week)}
+      </Interactive.Div>
+    </>
+  );
+};
+
+// "Who goes home first?" choice popup (enter/exit handled by <Motion>)
+export const ChoicePopup = () => {
+  const frame = useCurrentFrame();
+  const button = (label: string, color: string, i: number) => (
+    <div
+      style={{
+        flex: 1,
+        padding: "16px 0",
+        borderRadius: 10,
+        background: color,
+        color: "#0d1a2b",
+        fontFamily: TITLE_FONT,
+        fontSize: 34,
+        textAlign: "center",
+        boxShadow: "0 5px 0 rgba(0,0,0,0.35)",
+        scale: 1 + 0.04 * Math.max(0, Math.sin(frame / 7 + i * Math.PI)),
+      }}
+    >
+      {label}
+    </div>
+  );
+  return (
+    <Interactive.Div
+      name="Choice popup"
+      style={{
+        position: "absolute",
+        left: "50%",
+        top: "46%",
+        translate: "-50% -50%",
+        width: 760,
+        padding: "28px 34px 34px",
+        borderRadius: 16,
+        background: COLORS.panel,
+        border: `4px solid ${COLORS.panelBorder}`,
+      }}
+    >
+      <div style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 52, textAlign: "center", marginBottom: 24 }}>{LABELS.betQuestion}</div>
+      <div style={{ display: "flex", gap: 24 }}>
+        {button(GROUPS.A.hundred, COLORS.primeros, 0)}
+        {button(GROUPS.B.hundred, COLORS.ultimos, 1)}
+      </div>
+    </Interactive.Div>
+  );
+};
+
+// Red rubber-stamp text, e.g. "¡TORMENTA!"
+export const Stamp = ({ text, at, x, y }: { text: string; at: number; x: number; y: number }) => {
+  const frame = useCurrentFrame();
+  return (
+    <Interactive.Div
+      name={`Stamp ${text}`}
+      style={{
+        position: "absolute",
+        left: x,
+        top: y,
+        translate: "-50% -50%",
+        rotate: "-8deg",
+        padding: "6px 26px",
+        border: `6px solid ${COLORS.red}`,
+        borderRadius: 10,
+        color: COLORS.red,
+        background: "rgba(40,0,0,0.35)",
+        fontFamily: TITLE_FONT,
+        fontSize: 72,
+        letterSpacing: 3,
+        whiteSpace: "nowrap",
+        scale: interpolate(frame, [at, at + 6], [2.2, 1], clamp),
+        opacity: interpolate(frame, [at, at + 3], [0, 1], clamp),
+      }}
+    >
+      {text}
+    </Interactive.Div>
+  );
+};
+
+export const Flash = ({ amount }: { amount: number }) => (
+  <div style={{ position: "absolute", inset: 0, background: "white", opacity: amount * 0.55 }} />
+);
+
+export const StormTint = ({ amount }: { amount: number }) => (
+  <div style={{ position: "absolute", inset: 0, background: "#0a1a33", opacity: amount * 0.25 }} />
+);

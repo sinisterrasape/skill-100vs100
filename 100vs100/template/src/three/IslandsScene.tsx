@@ -1,0 +1,170 @@
+﻿import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { useCurrentFrame, useVideoConfig } from "remotion";
+import * as THREE from "three";
+import { mulberry32 } from "../random";
+import type { CamPose } from "./camera";
+import type { IslandKey, Pose } from "../story/types";
+import { Boarding } from "./Boarding";
+import { Birds, Fish, MapPeople, SEA_SPOTS } from "./Fauna";
+import { MapClouds } from "./Sky";
+import { ISLAND_A, ISLAND_B, ISLANDS, maxGround, SHIP_HILL } from "./islandsLayout";
+import { shipVoxels } from "./ship";
+import { VoxelSet } from "./voxels";
+
+export { ISLAND_A, ISLAND_B };
+
+export type MapShip = { x: number; z: number; progress: number; visible: boolean; onHill?: boolean; rock?: number };
+const SHIP_SCALE = 0.85;
+const HILL_Y = maxGround("B", SHIP_HILL[0], SHIP_HILL[1], 1, 4);
+
+const CameraRig = ({ pose }: { pose: CamPose }) => {
+  const { camera } = useThree();
+  useLayoutEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.fov = pose.fov;
+    cam.near = 0.1;
+    cam.far = 1000;
+    cam.position.set(...pose.pos);
+    cam.lookAt(...pose.target);
+    cam.updateProjectionMatrix();
+  }, [camera, pose]);
+  return null;
+};
+
+const RAIN_DROPS = 900;
+
+const Rain = ({ center, intensity }: { center: [number, number, number]; intensity: number }) => {
+  const frame = useCurrentFrame();
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const seeds = useMemo(() => {
+    const r = mulberry32(99);
+    return Array.from({ length: RAIN_DROPS }, () => [r(), r(), r()] as const);
+  }, []);
+
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.25, 0, 0.12));
+    const shown = Math.floor(RAIN_DROPS * intensity);
+    seeds.forEach(([a, b, c], i) => {
+      const y = 28 - ((frame * 1.6 + c * 28) % 28);
+      m.compose(
+        new THREE.Vector3(center[0] + (a - 0.5) * 90, y, center[2] + (b - 0.5) * 60),
+        q,
+        new THREE.Vector3(i < shown ? 0.06 : 0, i < shown ? 1.6 : 0, 0.06),
+      );
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [frame, seeds, center, intensity]);
+
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, RAIN_DROPS]} frustumCulled={false}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial color="#cfe6ff" transparent opacity={0.55} />
+    </instancedMesh>
+  );
+};
+
+const Ship = ({ ship }: { ship: MapShip }) => {
+  const vox = useMemo(() => shipVoxels(ship.progress, { scale: SHIP_SCALE }), [ship.progress]);
+  if (!ship.visible) return null;
+  const y = ship.onHill ? HILL_Y - 0.1 : -0.35;
+  return (
+    <group position={[ship.x, y, ship.z]} rotation={[ship.rock ?? 0, -Math.PI / 2, 0]}>
+      <VoxelSet voxels={vox} />
+    </group>
+  );
+};
+
+export const IslandsScene = ({
+  pose,
+  storm,
+  dusk,
+  night,
+  flash,
+  rainCenter,
+  ships,
+  campPose,
+  boarding,
+}: {
+  pose: CamPose;
+  storm: number;
+  dusk: number;
+  night: number;
+  flash: number;
+  rainCenter: [number, number, number];
+  ships: MapShip[];
+  campPose: { A: Pose; B: Pose };
+  boarding?: { island: IslandKey; lf: number; shipX: number; shipZ: number };
+}) => {
+  const { width, height } = useVideoConfig();
+  const frame = useCurrentFrame();
+  const t = frame / 30;
+  const { A: a, B: b } = ISLANDS;
+
+  const dark = Math.min(1, storm * 0.65 + night * 0.55 + dusk * 0.2);
+  const still = storm > 0.5 || night > 0.5;
+  const sun = 1.6 * (1 - dark) + flash * 2.5;
+  const ambient = 0.9 * (1 - dark * 0.7) + flash * 1.5;
+  const sunColor = new THREE.Color("#ffffff").lerp(new THREE.Color("#ff9a5a"), dusk);
+  const ocean = new THREE.Color("#2b67b0").lerp(new THREE.Color("#1d3d63"), Math.min(1, storm + night * 0.8));
+  const shallow = new THREE.Color("#3f8fd0").lerp(new THREE.Color("#2a5a86"), Math.min(1, storm + night * 0.8));
+  const shimmer = 0.03 * Math.sin(frame / 18);
+
+  return (
+    <ThreeCanvas width={width} height={height} shadows style={{ backgroundColor: "#1d4f8f" }}>
+      <CameraRig pose={pose} />
+      <ambientLight intensity={ambient} />
+      <hemisphereLight args={["#bfe3ff", "#2b4a2b", 0.5 * (1 - dark * 0.6)]} />
+      <directionalLight
+        position={[-30, 60, 25]}
+        intensity={sun}
+        color={sunColor}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-45}
+        shadow-camera-right={45}
+        shadow-camera-top={30}
+        shadow-camera-bottom={-30}
+      />
+
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.25, 0]} receiveShadow>
+        <planeGeometry args={[400, 400]} />
+        <meshStandardMaterial color={ocean} roughness={0.6} />
+      </mesh>
+      {[ISLAND_A, ISLAND_B].map((c, i) => (
+        <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[c[0], -0.2, c[2]]} receiveShadow>
+          <circleGeometry args={[19 + shimmer * 10, 48]} />
+          <meshStandardMaterial color={shallow} roughness={0.5} transparent opacity={0.85} />
+        </mesh>
+      ))}
+
+      <VoxelSet voxels={a.lagoon} castShadow={false} />
+      <VoxelSet voxels={b.lagoon} castShadow={false} />
+      <VoxelSet voxels={a.ground} />
+      <VoxelSet voxels={b.ground} />
+      <VoxelSet voxels={a.trees} />
+      <VoxelSet voxels={b.trees} />
+      {ships.map((s, i) => (
+        <Ship key={i} ship={s} />
+      ))}
+      <MapClouds t={t} storm={storm} dusk={dusk} night={night} />
+      {boarding ? <Boarding {...boarding} t={t} /> : null}
+      <MapPeople t={t} island="A" campPose={campPose.A} still={still} />
+      <MapPeople t={t} island="B" campPose={campPose.B} still={still} />
+      {storm < 0.5 && night < 0.5 ? (
+        <>
+          <Birds t={t} centers={[[ISLAND_A[0], ISLAND_A[2]], [ISLAND_B[0], ISLAND_B[2]]]} count={14} />
+          <Fish t={t} spots={SEA_SPOTS} scale={1.3} />
+        </>
+      ) : null}
+      {night > 0.3 ? <pointLight position={[ISLAND_A[0] - 1.4, 4, -6]} intensity={40 * night} distance={16} color="#ffb36b" /> : null}
+
+      {storm > 0 ? <Rain center={rainCenter} intensity={storm} /> : null}
+    </ThreeCanvas>
+  );
+};
