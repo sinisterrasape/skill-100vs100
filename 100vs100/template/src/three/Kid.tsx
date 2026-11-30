@@ -1,12 +1,18 @@
-import type { Expr, Pose } from "../story/types";
+import type { Expr, Pose, PropId } from "../story/types";
+import { HeldProp } from "./props";
 
 export type KidLook = {
   shirt: string;
   pants: string;
   hair: string;
   skin: string;
-  long?: boolean;
+  long?: boolean; // long hair (same as hairStyle "long")
   glasses?: boolean;
+  // body diversity
+  height?: number; // 0.8 (short) … 1.25 (tall)
+  build?: number; // 0.8 (thin) … 1.5 (heavy)
+  hairStyle?: "short" | "long" | "bun" | "bald" | "curly";
+  beard?: boolean;
 };
 
 const Box = ({ p, s, c, r }: { p: [number, number, number]; s: [number, number, number]; c: string; r?: number }) => (
@@ -18,17 +24,40 @@ const Box = ({ p, s, c, r }: { p: [number, number, number]; s: [number, number, 
 
 // Default expression for each pose when the script does not set one
 const exprFor = (pose: Pose): Expr => {
-  if (pose === "cheer") return "happy";
-  if (pose === "shake" || pose === "sit") return "sad";
-  if (pose === "deny") return "angry";
+  if (pose === "cheer" || pose === "eat") return "happy";
+  if (pose === "shake" || pose === "sit" || pose === "sick") return "sad";
+  if (pose === "deny" || pose === "fight" || pose === "protest") return "angry";
   return "neutral";
 };
 
+// Default object in the hand for action poses (the script can override it with `prop`)
+const propFor = (pose: Pose): PropId | undefined =>
+  ({ fish: "spear", chop: "axe", hammer: "hammer", eat: "coconut", protest: "sign", throw: "stone" } as Partial<Record<Pose, PropId>>)[pose];
+
 const MOUTH = "#4a1414";
+const mix = (a: string, b: string, k: number) => {
+  const pa = parseInt(a.slice(1), 16);
+  const pb = parseInt(b.slice(1), 16);
+  const ch = (sh: number) => Math.round(((pa >> sh) & 255) * (1 - k) + ((pb >> sh) & 255) * k);
+  return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, "0")}`;
+};
 
 // Face drawn on the front of the head (head-local coords, head centre at y 0, front at z 0.43)
-const Face = ({ expr, t, ph, talking, glasses }: { expr: Expr; t: number; ph: number; talking: boolean; glasses?: boolean }) => {
-  // blink for ~0.12 s every ~3.4 s
+const Face = ({ expr, t, ph, talking, glasses, dead }: { expr: Expr; t: number; ph: number; talking: boolean; glasses?: boolean; dead?: boolean }) => {
+  if (dead) {
+    // X eyes
+    return (
+      <group>
+        {[-0.2, 0.2].map((x) => (
+          <group key={x}>
+            <Box p={[x, 0.05, 0.43]} s={[0.2, 0.05, 0.02]} c="#111" r={0.8} />
+            <Box p={[x, 0.05, 0.43]} s={[0.2, 0.05, 0.02]} c="#111" r={-0.8} />
+          </group>
+        ))}
+        <Box p={[0, -0.2, 0.43]} s={[0.24, 0.05, 0.02]} c={MOUTH} />
+      </group>
+    );
+  }
   const blink = (t + ph) % 3.4 < 0.12 ? 0.15 : 1;
   const eyeH = expr === "surprised" ? 0.22 : expr === "happy" ? 0.12 : 0.16;
   const browY = expr === "surprised" ? 0.27 : expr === "angry" ? 0.17 : 0.21;
@@ -36,14 +65,11 @@ const Face = ({ expr, t, ph, talking, glasses }: { expr: Expr; t: number; ph: nu
   const talk = talking ? Math.abs(Math.sin(t * 13 + ph)) : 0;
   return (
     <group>
-      {/* eyes */}
       <Box p={[-0.2, 0.05, 0.43]} s={[0.13, eyeH * blink, 0.02]} c="#111111" />
       <Box p={[0.2, 0.05, 0.43]} s={[0.13, eyeH * blink, 0.02]} c="#111111" />
-      {/* eyebrows: inner ends drop when angry, rise when sad */}
       <Box p={[-0.2, browY, 0.44]} s={[0.22, 0.05, 0.02]} c="#2a1a10" r={-browTilt} />
       <Box p={[0.2, browY, 0.44]} s={[0.22, 0.05, 0.02]} c="#2a1a10" r={browTilt} />
       {glasses ? <Box p={[0, 0.05, 0.45]} s={[0.7, 0.06, 0.02]} c="#222222" /> : null}
-      {/* mouth */}
       {expr === "happy" ? (
         <>
           <Box p={[0, -0.2, 0.43]} s={[0.3, 0.1 + 0.08 * talk, 0.02]} c={MOUTH} />
@@ -57,7 +83,6 @@ const Face = ({ expr, t, ph, talking, glasses }: { expr: Expr; t: number; ph: nu
           <Box p={[0, -0.18, 0.43]} s={[0.22, 0.05 + 0.05 * talk, 0.02]} c={MOUTH} />
           <Box p={[-0.14, -0.23, 0.43]} s={[0.07, 0.06, 0.02]} c={MOUTH} />
           <Box p={[0.14, -0.23, 0.43]} s={[0.07, 0.06, 0.02]} c={MOUTH} />
-          {/* a tear */}
           <Box p={[0.22, -0.06 - ((t * 0.4 + ph) % 0.25), 0.44]} s={[0.05, 0.08, 0.02]} c="#7fc8ff" />
         </>
       ) : expr === "surprised" ? (
@@ -74,11 +99,12 @@ const Face = ({ expr, t, ph, talking, glasses }: { expr: Expr; t: number; ph: nu
   );
 };
 
-// Blocky kid. All motion is a pure function of `t` (seconds) so renders are deterministic.
+// Blocky character. All motion is a pure function of `t` (seconds) so renders are deterministic.
 export const Kid = ({
   look,
   pose = "stand",
   expr,
+  prop,
   t,
   seed = 0,
   position,
@@ -89,6 +115,7 @@ export const Kid = ({
   look: KidLook;
   pose?: Pose;
   expr?: Expr;
+  prop?: PropId;
   t: number;
   seed?: number;
   position: [number, number, number];
@@ -96,6 +123,9 @@ export const Kid = ({
   scale?: number;
   face?: boolean; // tiny map figures skip the face details
 }) => {
+  const H = look.height ?? 1;
+  const W = look.build ?? 1;
+  const legH = 0.9 * H;
   const ph = seed * 1.7;
   const bob = 0.03 * Math.sin(t * 3.2 + ph);
   let armL = 0; // rotation about x (negative = forward/up)
@@ -103,12 +133,15 @@ export const Kid = ({
   let armLz = 0;
   let armRz = 0;
   let bodyX = 0;
+  let bodyZ = 0;
   let offset: [number, number, number] = [0, bob, 0];
   let groupRotX = 0;
   let legBend = 0;
   let legSwing = 0;
   let headY = 0.08 * Math.sin(t * 0.9 + ph); // idle look-around
   let headX = 0;
+  let skin = look.skin;
+  let lying = false;
 
   switch (pose) {
     case "walk":
@@ -118,7 +151,6 @@ export const Kid = ({
       offset = [0, Math.abs(Math.sin(t * 9 + ph)) * 0.08, 0];
       break;
     case "deny":
-      // shaking the head "no", arms crossed in front
       headY = 0.55 * Math.sin(t * 11 + ph);
       armL = -1.1;
       armR = -1.1;
@@ -163,51 +195,147 @@ export const Kid = ({
       break;
     case "sit":
       legBend = 1;
-      offset = [0, -0.45, 0];
+      offset = [0, -0.45 * H, 0];
       headX = 0.3;
       break;
     case "lie":
+    case "sleep":
       groupRotX = -Math.PI / 2;
-      offset = [0, 0.25, 1.2];
+      offset = [0, 0.25, 1.2 * H];
       armLz = 0.4;
       armRz = -0.4;
       headY = 0;
+      lying = true;
       break;
+    case "dead":
+      groupRotX = -Math.PI / 2;
+      offset = [0, 0.25, 1.2 * H];
+      armLz = 0.9;
+      armRz = -0.9;
+      headY = 0.3;
+      skin = mix(look.skin, "#9a9a9a", 0.55);
+      lying = true;
+      break;
+    case "sick": {
+      // hunched, swaying, greenish skin, hand on belly
+      const sway = 0.08 * Math.sin(t * 2.2 + ph);
+      bodyX = 0.45;
+      bodyZ = sway;
+      armL = -0.8;
+      armR = -0.6;
+      armLz = -0.4;
+      headX = 0.35;
+      skin = mix(look.skin, "#8fbf6a", 0.45);
+      break;
+    }
+    case "fish": {
+      // spear jab / rod cast forward and down
+      const jab = Math.max(0, Math.sin(t * 4 + ph));
+      armR = -1.0 - 0.6 * jab;
+      armL = -0.9 - 0.4 * jab;
+      bodyX = 0.3 + 0.15 * jab;
+      headX = 0.35;
+      break;
+    }
+    case "chop": {
+      // overhead swing with an axe
+      const sw = (Math.sin(t * 5 + ph) + 1) / 2;
+      armR = -3.0 + 2.2 * sw;
+      armL = -3.0 + 2.2 * sw;
+      bodyX = 0.35 * sw;
+      break;
+    }
+    case "hammer": {
+      const k = Math.abs(Math.sin(t * 7 + ph));
+      armR = -2.0 + 1.1 * k;
+      armL = -0.9;
+      bodyX = 0.3;
+      headX = 0.3;
+      break;
+    }
+    case "eat":
+      armR = -2.2 - 0.25 * Math.abs(Math.sin(t * 5 + ph));
+      armRz = 0.35;
+      headX = -0.05;
+      break;
+    case "fight": {
+      // alternating punches, bouncing
+      const a = Math.sin(t * 10 + ph);
+      armR = a > 0 ? -1.6 : -0.9;
+      armL = a > 0 ? -0.9 : -1.6;
+      bodyZ = 0.08 * a;
+      offset = [0, Math.abs(Math.sin(t * 5 + ph)) * 0.12, 0.08 * a];
+      break;
+    }
+    case "protest": {
+      // sign held high, pumping
+      const up = Math.abs(Math.sin(t * 4 + ph));
+      armR = -2.9 + 0.2 * up;
+      armL = -2.4 - 0.4 * up;
+      offset = [0, up * 0.12, 0];
+      break;
+    }
+    case "crouch":
+      legBend = 0.55;
+      offset = [0, -0.3 * H, 0];
+      bodyX = 0.55;
+      armR = -0.6 - 0.3 * Math.sin(t * 6 + ph);
+      armL = -0.5;
+      headX = 0.3;
+      break;
+    case "throw": {
+      const k = (t * 1.2 + ph) % 1;
+      armR = k < 0.7 ? -2.6 + 0.6 * k : -2.2 + 3.5 * (k - 0.7);
+      bodyX = k < 0.7 ? -0.15 : 0.3;
+      break;
+    }
     default:
       armLz = 0.05 * Math.sin(t * 2 + ph);
   }
   const e = expr ?? exprFor(pose);
+  const held = prop ?? propFor(pose);
+  const hair = look.hairStyle ?? (look.long ? "long" : "short");
+  const torsoW = 0.95 * W;
+  const torsoD = 0.5 * Math.min(1.4, W);
+  const armX = torsoW / 2 + 0.15;
 
   return (
     <group position={position} rotation={[0, rotation, 0]} scale={scale}>
       <group position={offset} rotation={[groupRotX, 0, 0]}>
         {/* legs */}
-        <group position={[0, 0.9, 0]} rotation={[legBend * -1.4, 0, 0]}>
+        <group position={[0, legH, 0]} rotation={[legBend * -1.4, 0, 0]}>
           <group rotation={[legSwing, 0, 0]}>
-            <Box p={[-0.25, -0.45, 0]} s={[0.38, 0.9, 0.4]} c={look.pants} />
+            <Box p={[-0.25 * W, -legH / 2, 0]} s={[0.38 * Math.min(W, 1.3), legH, 0.4]} c={look.pants} />
           </group>
           <group rotation={[-legSwing, 0, 0]}>
-            <Box p={[0.25, -0.45, 0]} s={[0.38, 0.9, 0.4]} c={look.pants} />
+            <Box p={[0.25 * W, -legH / 2, 0]} s={[0.38 * Math.min(W, 1.3), legH, 0.4]} c={look.pants} />
           </group>
         </group>
-        <group position={[0, 0.9, 0]} rotation={[bodyX, 0, 0]}>
-          <Box p={[0, 0.45, 0]} s={[0.95, 0.95, 0.5]} c={look.shirt} />
-          <group position={[-0.62, 0.85, 0]} rotation={[armL, 0, armLz]}>
-            <Box p={[0, -0.4, 0]} s={[0.28, 0.85, 0.32]} c={look.skin} />
+        <group position={[0, legH, 0]} rotation={[bodyX, 0, bodyZ]}>
+          <Box p={[0, 0.45 * H, 0]} s={[torsoW, 0.95 * H, torsoD]} c={look.shirt} />
+          <group position={[-armX, 0.85 * H, 0]} rotation={[armL, 0, armLz]}>
+            <Box p={[0, -0.4 * H, 0]} s={[0.28, 0.85 * H, 0.32]} c={skin} />
           </group>
-          <group position={[0.62, 0.85, 0]} rotation={[armR, 0, armRz]}>
-            <Box p={[0, -0.4, 0]} s={[0.28, 0.85, 0.32]} c={look.skin} />
+          <group position={[armX, 0.85 * H, 0]} rotation={[armR, 0, armRz]}>
+            <Box p={[0, -0.4 * H, 0]} s={[0.28, 0.85 * H, 0.32]} c={skin} />
+            {held ? (
+              <group position={[0, -0.85 * H, 0]}>
+                <HeldProp id={held} />
+              </group>
+            ) : null}
           </group>
           {/* head: pivots at the neck so it can nod and shake */}
-          <group position={[0, 0.95, 0]} rotation={[headX, headY, 0]}>
+          <group position={[0, 0.95 * H, 0]} rotation={[headX, headY, 0]}>
             <group position={[0, 0.4, 0]}>
-              <Box p={[0, 0, 0]} s={[0.85, 0.85, 0.85]} c={look.skin} />
-              <Box p={[0, 0.47, -0.05]} s={[0.92, 0.25, 0.95]} c={look.hair} />
-              <Box p={[0, 0.2, -0.43]} s={[0.92, look.long ? 1.1 : 0.5, 0.12]} c={look.hair} />
-              {look.long ? <Box p={[-0.45, -0.15, -0.1]} s={[0.1, 0.9, 0.7]} c={look.hair} /> : null}
-              {look.long ? <Box p={[0.45, -0.15, -0.1]} s={[0.1, 0.9, 0.7]} c={look.hair} /> : null}
+              <Box p={[0, 0, 0]} s={[0.85, 0.85, 0.85]} c={skin} />
+              {hair !== "bald" ? <Box p={[0, 0.47, -0.05]} s={[0.92, hair === "curly" ? 0.38 : 0.25, 0.95]} c={look.hair} /> : null}
+              {hair !== "bald" ? <Box p={[0, 0.2, -0.43]} s={[0.92, hair === "long" ? 1.1 : 0.5, 0.12]} c={look.hair} /> : null}
+              {hair === "long" ? <Box p={[-0.45, -0.15, -0.1]} s={[0.1, 0.9, 0.7]} c={look.hair} /> : null}
+              {hair === "long" ? <Box p={[0.45, -0.15, -0.1]} s={[0.1, 0.9, 0.7]} c={look.hair} /> : null}
+              {hair === "bun" ? <Box p={[0, 0.65, -0.3]} s={[0.4, 0.35, 0.4]} c={look.hair} /> : null}
+              {look.beard ? <Box p={[0, -0.3, 0.38]} s={[0.8, 0.3, 0.14]} c={look.hair} /> : null}
               {face ? (
-                <Face expr={e} t={t} ph={ph} talking={pose === "talk" || pose === "deny" || pose === "point"} glasses={look.glasses} />
+                <Face expr={e} t={t} ph={ph} talking={!lying && (pose === "talk" || pose === "deny" || pose === "point" || pose === "protest")} glasses={look.glasses} dead={pose === "dead"} />
               ) : (
                 <>
                   <Box p={[-0.2, 0.05, 0.43]} s={[0.13, 0.16, 0.02]} c="#111111" />
@@ -216,13 +344,13 @@ export const Kid = ({
               )}
             </group>
           </group>
-          {pose === "carry" ? (
+          {pose === "carry" && !prop ? (
             <>
               <Box p={[-0.2, 0.35, 0.75]} s={[0.25, 0.12, 0.6]} c="#7fb3d5" />
               <Box p={[0.2, 0.4, 0.75]} s={[0.25, 0.12, 0.6]} c="#9cc9e3" />
             </>
           ) : null}
-          {pose === "hold" ? <Box p={[0, 0.5, 0.85]} s={[1.1, 0.18, 0.18]} c="#5b6b3a" /> : null}
+          {pose === "hold" && !prop ? <Box p={[0, 0.5, 0.85]} s={[1.1, 0.18, 0.18]} c="#5b6b3a" /> : null}
         </group>
       </group>
     </group>

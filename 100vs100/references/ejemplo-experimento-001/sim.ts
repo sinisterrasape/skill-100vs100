@@ -8,16 +8,16 @@ import { mulberry32 } from "./random";
 
 export const SEED = 4417;
 export const STORM_WEEK = 47;
-export const SAIL_WEEK = { primeros: 420, ultimos: 417 } as const;
+export const SAIL_WEEK = { A: 420, B: 417 } as const; // ship goal only: week each island sets sail
 
-export type IslandId = "primeros" | "ultimos";
+export type IslandId = "A" | "B";
 
 const KEYS: Record<IslandId, [number, number][]> = {
-  primeros: [
+  A: [
     [0, 0], [20, 14], [46, 36], [47, 24], [52, 25], [130, 41.2], [260, 66], [300, 75],
     [356, 75.3], [380, 84], [420, 100],
   ],
-  ultimos: [
+  B: [
     [0, 0], [20, 10], [46, 23], [47, 23.4], [130, 40.8], [260, 50], [356, 75], [417, 100],
   ],
 };

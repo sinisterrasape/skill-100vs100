@@ -1,5 +1,5 @@
 import { Interactive, interpolate, useCurrentFrame } from "remotion";
-import { EXPERIMENT, GROUPS, LABELS } from "../story/config";
+import { EXPERIMENT, fmtValue, GOAL, GROUPS, LABELS } from "../story/config";
 import { progressAt } from "../sim";
 import { BODY_FONT, COLORS, TITLE_FONT } from "./fonts";
 import { useTall } from "./layout";
@@ -17,7 +17,7 @@ const Race = ({ label, value, color, flip }: { label: string; value: number; col
           top: 0,
           bottom: 0,
           [flip ? "right" : "left"]: 0,
-          width: `${value}%`,
+          width: `${Math.max(0, Math.min(100, (value / GOAL.max) * 100))}%`,
           borderRadius: 13,
           background: `linear-gradient(${flip ? 270 : 90}deg, ${color}aa, ${color})`,
           boxShadow: `0 0 14px ${color}`,
@@ -28,7 +28,7 @@ const Race = ({ label, value, color, flip }: { label: string; value: number; col
       ))}
     </div>
     <div style={{ width: 96, textAlign: flip ? "right" : "left", color: "white", fontFamily: TITLE_FONT, fontSize: 30 }}>
-      {value.toFixed(value < 10 ? 1 : 0)}%
+      {fmtValue(value)}
     </div>
   </div>
 );
@@ -37,8 +37,8 @@ const Race = ({ label, value, color, flip }: { label: string; value: number; col
 export const TopBar = ({ week, highlight }: { week: number; highlight: number }) => {
   const frame = useCurrentFrame();
   const tall = useTall();
-  const pa = progressAt("primeros", week);
-  const pb = progressAt("ultimos", week);
+  const pa = progressAt("A", week);
+  const pb = progressAt("B", week);
   const glow = highlight * (0.6 + 0.4 * Math.sin(frame / 5));
   return (
     <>
@@ -84,7 +84,7 @@ export const TopBar = ({ week, highlight }: { week: number; highlight: number })
         }}
       >
         <div style={{ textAlign: "center", color: COLORS.yellow, fontFamily: TITLE_FONT, fontSize: 20, letterSpacing: 3, marginBottom: -2 }}>
-          {LABELS.progress}
+          {GOAL.label}
         </div>
         <Race label={GROUPS.A.short} value={pa} color={COLORS.primeros} />
         <Race label={GROUPS.B.short} value={pb} color={COLORS.ultimos} />

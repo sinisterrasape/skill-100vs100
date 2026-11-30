@@ -16,3 +16,18 @@ Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH.
 
 Clon del formato *Experimento 001*: dos islas que compiten por construir un barco y volver a casa,
 pausas de aprobación en el guion y en la prueba en baja calidad, un Short por vídeo.
+
+## Versión 2.1 (actual)
+
+Generador de formato flexible: el ADN audiovisual es fijo, pero el concepto, los personajes, el guion y el
+desenlace cambian en cada vídeo.
+
+- Encuesta inicial de 10 preguntas (lo que no se conteste queda como en el Experimento 001).
+- Reto libre: barco, torre, ciudad o población; nadie parte con ventaja por defecto.
+- Personajes ilimitados y diversos (altura, complexión, peinado, barba, piel, nacionalidad con bandera).
+- Acciones y objetos para mostrar literalmente lo que dice la narración: pescar, talar, pelear, protestar,
+  enfermar, morir, nacer…
+- Duración elegida por el usuario; idioma principal elegible (más 9 doblajes).
+- ZIP final limpio con un `RESUMEN.txt` breve.
+
+Cada versión está etiquetada (`v1.0`, `v2.1`): descárgala desde *Releases/Tags* en GitHub.

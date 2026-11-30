@@ -1,11 +1,11 @@
 import { Audio } from "@remotion/media";
-import { GROUPS, LABELS } from "./story/config";
+import { GOAL, GROUPS, LABELS } from "./story/config";
 import { AbsoluteFill, Easing, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { ChoicePopup, Flash, Stamp, StormTint, TopBar } from "./hud/Hud";
 import { CharacterMark, FxPanel, Vignette } from "./hud/Fx";
 import { Minimap } from "./hud/Minimap";
 import { BoardPanel, Banner, Card, Chart, Chips, ChunkedSubtitle, Dim, FichaCard, Motion, NameTag, SweepGrid } from "./hud/Overlays";
-import { COLORS } from "./hud/fonts";
+import { COLORS, TITLE_FONT } from "./hud/fonts";
 import { SAIL_WEEK, progressAt } from "./sim";
 import { CAST } from "./story/cast";
 import { beatAt, flashesOf, IRIS, MAIN_TIMELINE, selectTimeline, SHORT_TIMELINE, TIMELINE, type TimedBeat } from "./story/timeline";
@@ -36,13 +36,14 @@ const sailZ = (b: TimedBeat, frame: number) =>
 const shipsAt = (frame: number, week: number, b: TimedBeat): MapShip[] => {
   const sail = b.scene.kind === "map" ? b.scene.sail ?? [] : [];
   const make = (key: "A" | "B", c: [number, number, number]): MapShip => {
-    const id = key === "A" ? "primeros" : "ultimos";
+    const id = key;
     const sailing = sail.includes(key);
-    const gone = week > SAIL_WEEK[id] + 0.5 && !sailing;
-    const onHill = key === "B" && week >= HILL_WEEKS[0] && week < HILL_WEEKS[1];
+    const isShip = GOAL.kind === "ship";
+    const gone = isShip && week > SAIL_WEEK[id] + 0.5 && !sailing;
+    const onHill = isShip && key === "B" && week >= HILL_WEEKS[0] && week < HILL_WEEKS[1];
     const z = sailing ? sailZ(b, frame) : onHill ? SHIP_HILL[1] : 9;
     const rock = sailing ? 0.05 * Math.sin(frame / 9) : 0.02 * Math.sin(frame / 14 + (key === "A" ? 0 : 2));
-    return { x: onHill ? SHIP_HILL[0] : c[0], z, progress: Math.round(progressAt(id, week) / 5) * 0.05, visible: !gone, onHill, rock: onHill ? 0 : rock };
+    return { island: key, x: onHill ? SHIP_HILL[0] : c[0], z, progress: Math.round((progressAt(id, week) / GOAL.max) * 20) / 20, visible: !gone, onHill, rock: onHill ? 0 : rock };
   };
   return [make("A", ISLAND_A), make("B", ISLAND_B)];
 };
@@ -50,7 +51,7 @@ const shipsAt = (frame: number, week: number, b: TimedBeat): MapShip[] => {
 // crew walking aboard during a sail beat (before the ship casts off)
 const boardingFor = (b: TimedBeat, frame: number) => {
   const sail = b.scene.kind === "map" ? b.scene.sail ?? [] : [];
-  if (!sail.length) return undefined;
+  if (!sail.length || GOAL.kind !== "ship") return undefined;
   const island = sail[0];
   return { island, lf: frame - b.start, shipX: island === "A" ? ISLAND_A[0] : ISLAND_B[0], shipZ: sailZ(b, frame) };
 };
@@ -176,6 +177,8 @@ const WorldLayer = () => {
           ships={shipsAt(frame, week, s.beat)}
           campPose={campPoses(s.beat)}
           boarding={boardingFor(s.beat, frame)}
+          alive={GOAL.kind === "population" ? { A: progressAt("A", week) / GOAL.max, B: progressAt("B", week) / GOAL.max } : undefined}
+          finish={s.beat.scene.kind === "map" ? s.beat.scene.finish : undefined}
         />
       </AbsoluteFill>
       <StormTint amount={s.storm} />
@@ -201,6 +204,7 @@ const segSpec = (segIndex: number) => TIMELINE.beats[TIMELINE.segments[segIndex]
 
 const SetSegment = ({ segIndex }: { segIndex: number }) => {
   const local = useCurrentFrame();
+  const tall = useTall();
   const { width, height } = useVideoConfig();
   const { segments, beats } = TIMELINE;
   const seg = segments[segIndex];
@@ -255,15 +259,31 @@ const SetSegment = ({ segIndex }: { segIndex: number }) => {
       <AbsoluteFill style={{ clipPath: `circle(${r}px at 50% 50%)`, filter: blurPx > 0.5 ? `url(#set-blur-${segIndex})` : undefined }}>
         <SetScene spec={spec} frame={local} segDur={dur} beatStarts={beatStarts} wide={wide} />
         {tags.map((p) => {
-          const head: [number, number, number] = [p.pos[0], p.pos[1] + (p.ref.pose === "lie" ? 1 : p.ref.pose === "sit" ? 2.8 : 3.4), p.pos[2]];
+          const k = (CAST[p.ref.id]?.height ?? 1) * (p.ref.size ?? 1);
+          const lying = p.ref.pose === "lie" || p.ref.pose === "sleep" || p.ref.pose === "dead";
+          const head: [number, number, number] = [p.pos[0], p.pos[1] + (lying ? 1 : (p.ref.pose === "sit" ? 2.8 : p.ref.pose === "protest" ? 4.9 : 3.4) * k), p.pos[2]];
           const pt = projectToScreen(pose, head, width, height);
           const color = CAST[p.ref.id].island === "A" ? COLORS.primeros : COLORS.ultimos;
           return (
             <Sequence key={`${b.index}-${p.ref.id}`} from={b.start - seg.start} layout="none">
-              <NameTag x={pt.x} y={pt.y} text={p.ref.tag!} color={color} />
+              <NameTag x={pt.x} y={Math.max(tall ? 420 : 190, pt.y)} text={p.ref.tag!} color={color} />
             </Sequence>
           );
         })}
+        {placed
+          .filter((p) => p.ref.sign)
+          .map((p) => {
+            // text painted on a protest sign, above the character's head
+            const k = (CAST[p.ref.id]?.height ?? 1) * (p.ref.size ?? 1);
+            const pt = projectToScreen(pose, [p.pos[0] + 0.6, p.pos[1] + 3.9 * k, p.pos[2] + 0.6], width, height);
+            return <SignText key={`s${p.ref.id}`} x={pt.x} y={pt.y} text={p.ref.sign!} />;
+          })}
+        {(spec.props ?? [])
+          .filter((o) => o.text)
+          .map((o, i) => {
+            const pt = projectToScreen(pose, [o.x, 1.7 * (o.s ?? 1), o.z], width, height);
+            return <SignText key={`t${i}`} x={pt.x} y={pt.y} text={o.text!} />;
+          })}
         {b.mark && markPts ? (
           <Sequence key={`m${b.index}`} from={b.start - seg.start} durationInFrames={b.end - b.start} layout="none">
             <CharacterMark kind={b.mark.kind} p={markPts} />
@@ -288,6 +308,28 @@ const SetSegment = ({ segIndex }: { segIndex: number }) => {
     </AbsoluteFill>
   );
 };
+
+// Hand-painted text on signs and banners (pinned to the 3D position)
+const SignText = ({ x, y, text }: { x: number; y: number; text: string }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: x,
+      top: y,
+      translate: "-50% -50%",
+      maxWidth: 260,
+      textAlign: "center",
+      color: "#2b1a0c",
+      fontFamily: TITLE_FONT,
+      fontWeight: 900,
+      fontSize: 26,
+      lineHeight: 1.05,
+      rotate: "-3deg",
+    }}
+  >
+    {text}
+  </div>
+);
 
 // ---------- per-beat overlays, with continuity between beats ----------
 type Key = (b: TimedBeat) => string | undefined;

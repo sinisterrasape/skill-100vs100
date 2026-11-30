@@ -1,5 +1,5 @@
 import type React from "react";
-import { GROUPS, LABELS, RANK_NAMES, RANK_NAMES_ALT, TASKS } from "../story/config";
+import { fmtValue, GOAL, GROUPS, LABELS, RANK_NAMES, RANK_NAMES_ALT, TASKS } from "../story/config";
 import { Easing, Interactive, interpolate, useCurrentFrame } from "remotion";
 import { MAX_WEEK, progressAt, SWEEP, SWEEP_STATS } from "../sim";
 import { CAST } from "../story/cast";
@@ -151,9 +151,11 @@ export const FichaCard = ({ ficha }: { ficha: Ficha }) => {
     >
       <div style={{ position: "relative", width: 110, height: 120, borderRadius: 10, background: `${color}33`, overflow: "hidden", flexShrink: 0 }}>
         <div style={{ position: "absolute", left: 22, top: 20, width: 66, height: 64, background: look.skin, borderRadius: 4 }} />
-        <div style={{ position: "absolute", left: 18, top: 12, width: 74, height: 22, background: look.hair, borderRadius: 4 }} />
-        {look.long ? <div style={{ position: "absolute", left: 14, top: 20, width: 10, height: 56, background: look.hair }} /> : null}
-        {look.long ? <div style={{ position: "absolute", left: 86, top: 20, width: 10, height: 56, background: look.hair }} /> : null}
+        {look.hairStyle !== "bald" ? <div style={{ position: "absolute", left: 18, top: 12, width: 74, height: 22, background: look.hair, borderRadius: 4 }} /> : null}
+        {look.hairStyle === "bun" ? <div style={{ position: "absolute", left: 42, top: 2, width: 26, height: 16, background: look.hair, borderRadius: 4 }} /> : null}
+        {look.beard ? <div style={{ position: "absolute", left: 24, top: 66, width: 62, height: 20, background: look.hair, borderRadius: 4 }} /> : null}
+        {look.long || look.hairStyle === "long" ? <div style={{ position: "absolute", left: 14, top: 20, width: 10, height: 56, background: look.hair }} /> : null}
+        {look.long || look.hairStyle === "long" ? <div style={{ position: "absolute", left: 86, top: 20, width: 10, height: 56, background: look.hair }} /> : null}
         <div style={{ position: "absolute", left: 36, top: 48, width: 9, height: 12, background: "#111" }} />
         <div style={{ position: "absolute", left: 65, top: 48, width: 9, height: 12, background: "#111" }} />
         {look.glasses ? <div style={{ position: "absolute", left: 30, top: 52, width: 50, height: 4, background: "#222" }} /> : null}
@@ -163,6 +165,18 @@ export const FichaCard = ({ ficha }: { ficha: Ficha }) => {
         <div style={{ color, fontFamily: TITLE_FONT, fontSize: 48, lineHeight: 1 }}>{look.name}</div>
         <div style={{ color: "white", fontFamily: BODY_FONT, fontWeight: 900, fontSize: 28, marginTop: 8 }}>{ficha.line1}</div>
         {ficha.line2 ? <div style={{ color: "rgba(255,255,255,0.75)", fontFamily: BODY_FONT, fontWeight: 800, fontSize: 24, marginTop: 4 }}>{ficha.line2}</div> : null}
+        {look.country ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, color: "white", fontFamily: BODY_FONT, fontSize: 22 }}>
+            {look.flag ? (
+              <span style={{ display: "inline-flex", flexDirection: "column", width: 34, height: 22, border: "2px solid rgba(255,255,255,0.6)" }}>
+                {look.flag.map((c, i) => (
+                  <span key={i} style={{ flex: 1, background: c }} />
+                ))}
+              </span>
+            ) : null}
+            {look.country}
+          </div>
+        ) : null}
       </div>
     </Interactive.Div>
   );
@@ -237,15 +251,15 @@ export const Chart = ({ week }: { week: number }) => {
   const H = 560;
   const pad = { l: 80, r: 40, t: 40, b: 60 };
   const x = (w: number) => pad.l + ((W - pad.l - pad.r) * w) / MAX_WEEK;
-  const y = (p: number) => H - pad.b - ((H - pad.t - pad.b) * p) / 100;
-  const path = (id: "primeros" | "ultimos") => {
+  const y = (p: number) => H - pad.b - ((H - pad.t - pad.b) * p) / GOAL.max;
+  const path = (id: "A" | "B") => {
     const pts: string[] = [];
     for (let w = 0; w <= week; w += 2) pts.push(`${x(w).toFixed(1)},${y(progressAt(id, w)).toFixed(1)}`);
     pts.push(`${x(week).toFixed(1)},${y(progressAt(id, week)).toFixed(1)}`);
     return `M${pts.join(" L")}`;
   };
-  const pa = progressAt("primeros", week);
-  const pb = progressAt("ultimos", week);
+  const pa = progressAt("A", week);
+  const pb = progressAt("B", week);
   return (
     <>
       <Interactive.Div
@@ -262,11 +276,11 @@ export const Chart = ({ week }: { week: number }) => {
         }}
       >
         <svg width={W} height={H}>
-          {[0, 25, 50, 75, 100].map((p) => (
+          {[0, 0.25, 0.5, 0.75, 1].map((k) => GOAL.max * k).map((p) => (
             <g key={p}>
               <line x1={pad.l} x2={W - pad.r} y1={y(p)} y2={y(p)} stroke="rgba(255,255,255,0.12)" strokeWidth={2} />
               <text x={pad.l - 14} y={y(p) + 9} fill="rgba(255,255,255,0.7)" fontFamily={BODY_FONT} fontWeight={800} fontSize={24} textAnchor="end">
-                {p}%
+                {fmtValue(p)}
               </text>
             </g>
           ))}
@@ -275,15 +289,15 @@ export const Chart = ({ week }: { week: number }) => {
               {w === 0 ? LABELS.chartStart : LABELS.chartYear(w / 52)}
             </text>
           ))}
-          <path d={path("ultimos")} fill="none" stroke={COLORS.ultimos} strokeWidth={6} strokeLinejoin="round" />
-          <path d={path("primeros")} fill="none" stroke={COLORS.primeros} strokeWidth={6} strokeLinejoin="round" />
+          <path d={path("B")} fill="none" stroke={COLORS.ultimos} strokeWidth={6} strokeLinejoin="round" />
+          <path d={path("A")} fill="none" stroke={COLORS.primeros} strokeWidth={6} strokeLinejoin="round" />
           <circle cx={x(week)} cy={y(pa)} r={10} fill={COLORS.primeros} />
           <circle cx={x(week)} cy={y(pb)} r={10} fill={COLORS.ultimos} />
           <text x={x(week) + 16} y={y(pa) - 12} fill={COLORS.primeros} fontFamily={TITLE_FONT} fontSize={30}>
-            {pa.toFixed(1)}%
+            {fmtValue(pa, 1)}
           </text>
           <text x={x(week) + 16} y={y(pb) + 34} fill={COLORS.ultimos} fontFamily={TITLE_FONT} fontSize={30}>
-            {pb.toFixed(1)}%
+            {fmtValue(pb, 1)}
           </text>
         </svg>
         <div style={{ display: "flex", gap: 40, justifyContent: "center", fontFamily: TITLE_FONT, fontSize: 30, marginTop: 6 }}>

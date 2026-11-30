@@ -50,7 +50,7 @@ def main():
     if problems:
         print("\nPENDIENTE:\n- " + "\n- ".join(problems))
         sys.exit(1)
-    print("\nListo. Siguiente paso: editar src/story/config.ts, cast.ts, sim.ts, guion.ts y short.ts.")
+    print("\nListo. Siguiente paso: hacer la encuesta inicial y editar src/story/config.ts, cast.ts, sim.ts, guion.ts y short.ts.")
 
 
 if __name__ == "__main__":

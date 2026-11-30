@@ -196,16 +196,20 @@ export const MapPeople = ({
   island,
   campPose,
   still,
+  alive = 1,
 }: {
   t: number;
   island: IslandKey;
   campPose: Pose;
   still: boolean; // storms and nights: nobody strolls around
+  alive?: number; // 0..1 share of people still alive (population goal)
 }) => {
+  const nW = Math.round(WALKERS[island].length * alive);
+  const nC = Math.round(CAMPS[island].people.length * alive);
   const S = 0.42;
   return (
     <>
-      {WALKERS[island].map((w, i) => {
+      {WALKERS[island].slice(0, nW).map((w, i) => {
         const dist = Math.hypot(w.to[0] - w.from[0], w.to[1] - w.from[1]);
         const cyc = (t * w.speed + w.ph) % (2 * dist);
         const fwd = cyc < dist;
@@ -228,7 +232,7 @@ export const MapPeople = ({
           />
         );
       })}
-      {CAMPS[island].people.map((p, i) => (
+      {CAMPS[island].people.slice(0, nC).map((p, i) => (
         <Kid key={`c${i}`} look={p.look} pose={i % 3 === 0 && campPose !== "sit" ? "stand" : campPose} t={t} seed={p.seed} position={[p.x, p.y, p.z]} rotation={p.rot} scale={S} face={false} />
       ))}
       {island === "B" ? <Campfire t={t} at={CAMPS.B.fire} fish={campPose === "sit"} /> : null}
@@ -275,3 +279,29 @@ const Campfire = ({ t, at, fish }: { t: number; at: { x: number; y: number; z: n
     </group>
   );
 };
+
+// ---------- fireworks over a finished goal ----------
+const FW_COLORS = ["#ffd23f", "#ff6b6b", "#4ecdc4", "#ffffff", "#ff9a3c", "#a78bfa"];
+export const Fireworks = ({ t, at }: { t: number; at: [number, number, number] }) => (
+  <>
+    {[0, 1, 2, 3].map((k) => {
+      const period = 1.6 + k * 0.3;
+      const u = ((t + k * 0.55) % period) / period; // 0..1 life of one burst
+      const cx = at[0] + ((k * 37) % 7) - 3;
+      const cz = at[2] + ((k * 53) % 5) - 2;
+      const cy = at[1] + 4 + (k % 2) * 2;
+      const r = 5 * Math.sqrt(u);
+      const color = FW_COLORS[(k + Math.floor(t / period)) % FW_COLORS.length];
+      return Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * Math.PI * 2;
+        const e = ((i * 7) % 5) / 5 - 0.4;
+        return (
+          <mesh key={`${k}-${i}`} position={[cx + Math.cos(a) * r, cy + e * r - u * u * 1.5, cz + Math.sin(a) * r * 0.6]} scale={0.6 * (1 - u)}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshBasicMaterial color={color} />
+          </mesh>
+        );
+      });
+    })}
+  </>
+);

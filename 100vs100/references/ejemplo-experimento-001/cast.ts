@@ -1,18 +1,18 @@
-import type { CharId, IslandKey } from "./types";
+import type { KidLook } from "../three/Kid";
+import type { IslandKey } from "./types";
 
-export type CharLook = {
+// A named character: look (any skin tone, height 0.8–1.25, build 0.8–1.5, hairStyle short/long/bun/bald/curly,
+// beard, glasses) + island + optional nationality (country name and flag colours for the character card).
+export type CharLook = KidLook & {
   name: string;
   island: IslandKey;
-  shirt: string;
-  pants: string;
-  hair: string;
-  skin: string;
-  long?: boolean;
-  glasses?: boolean;
+  country?: string;
+  flag?: string[]; // 2–3 colours, top to bottom
 };
 
 // Fictional characters. A = isla de los 100 primeros, B = isla de los 100 últimos.
-export const CAST: Record<CharId, CharLook> = {
+// Add as many as the story needs; the key is the id used in guion.ts (cast: [{ id: "teo" }]).
+export const CAST: Record<string, CharLook> = {
   teo: { name: "TEO", island: "A", shirt: "#f2f2f2", pants: "#2d3b55", hair: "#1c1c1c", skin: "#e8b48a" },
   nuria: { name: "NURIA", island: "A", shirt: "#2fb5a8", pants: "#33415c", hair: "#2a1a10", skin: "#d9a074", long: true },
   iker: { name: "ÍKER", island: "A", shirt: "#4a6fd1", pants: "#2d3b55", hair: "#3b2414", skin: "#f0c9a0", glasses: true },

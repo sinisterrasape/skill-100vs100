@@ -16,7 +16,7 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
 | `npm run master` | Máster 1080p CRF 16, audio 320k | ~35–45 min |
 | `npm run short` | Short en máxima calidad | ~4 min |
 | `npm run check` | Valida los 10 JSON de `localization/` | instantáneo |
-| `npm run entrega` | Doblaje de 10 idiomas, SRT, metadatos, carpetas y ZIP | 5–15 min (más si hay que generar voces) |
+| `npm run entrega` | Doblaje de los 9 idiomas no principales, SRT, metadatos, `RESUMEN.txt` y ZIP (la carpeta intermedia se borra) | 5–15 min (más si hay que generar voces) |
 
 - Lanza los renders y la entrega en segundo plano.
 - `npm run voz` y `npm run audio` se pueden ejecutar por separado.
@@ -61,14 +61,16 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
 
 ## Verificación antes de entregar
 
+La carpeta `out/Entrega_Final/` se borra al crear el ZIP. Para verificar, descomprímelo en el scratchpad y bórralo al terminar.
+
 ```bash
 # duración exacta (en muestras) de cada pista frente a su vídeo
-ffprobe -v error -show_entries format=duration -of csv=p=0 out/Entrega_Final/01_MASTER_VIDEO/video_master.mp4
-for f in out/Entrega_Final/02_IDIOMAS/*/audio_*.wav out/Entrega_Final/03_SHORTS/audios_shorts/*/*.wav; do
+ffprobe -v error -show_entries format=duration -of csv=p=0 <descomprimido>/01_MASTER_VIDEO/video_master.mp4
+for f in <descomprimido>/02_IDIOMAS/*/audio_*.wav <descomprimido>/03_SHORTS/audios_shorts/*/*.wav; do
   ffprobe -v error -show_entries stream=duration_ts,sample_rate,duration -of csv=p=0 "$f"; done
 # volumen (≈ −16 LUFS en todas)
 ffmpeg -hide_banner -nostats -i <pista.wav> -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:"
-# integridad del zip (70 archivos)
+# integridad del zip
 python -c "import zipfile; z=zipfile.ZipFile('out/Entrega_Final.zip'); print(len(z.infolist()), z.testzip())"
 ```
 
@@ -76,9 +78,11 @@ python -c "import zipfile; z=zipfile.ZipFile('out/Entrega_Final.zip'); print(len
 verifícalo e informa al usuario con números reales. Si no has escuchado el doblaje, dilo: conviene que
 alguien lo escuche, sobre todo si se usó Piper.
 
-## Limpieza
+## Limpieza (el usuario quiere la entrega lo más limpia posible)
 
-- Al terminar puedes borrar `out/Entrega_Final/`: es la misma información que el ZIP, unos 1,1 GB.
+- `out/Entrega_Final/` ya se borra sola al crear el ZIP.
+- Borra también la carpeta descomprimida que usaste para verificar.
+- Borra los temporales de Remotion en `%TEMP%` (`remotion-*`, `react-motion-render*`, `puppeteer_dev*`).
 - Borra también las pruebas `out/prueba_baja.mp4` y `out/short_baja.mp4`.
 - No borres `localization/cache/`: sirve para regenerar rápido.
 - Pide confirmación al usuario antes de borrar algo que no sea temporal.

@@ -1,152 +1,178 @@
 ---
 name: 100vs100
-description: Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" en dos islas que compiten por construir un barco y volver a casa (animación 3D voxel con Remotion + three.js, narrador con edge-tts, música y efectos generados por código), más un Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos .srt, metadatos de alto CTR y la entrega empaquetada en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "los mejores contra los peores", una simulación de dos grupos en islas, "otro vídeo como el del experimento", "/100vs100", o quiera repetir el formato Experimento 001 con otro tema, aunque no nombre la skill.
+description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · fábrica de vídeos de simulación
+# 100vs100 · v2.1 · generador de formato
 
-Convierte un tema del tipo **"100 X vs 100 Y"** en un vídeo completo con el mismo formato del
-*Experimento 001*. Ese vídeo enfrentaba a los 100 primeros de la clase con los 100 últimos y se entregó
-con estos archivos:
+**Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
+- Estructura y ritmo de los beats.
+- Narración con voz neural, efectos y sonidos.
+- Animaciones, luces, sombras y ángulos de cámara.
+- HUD con barra de progreso, minimapa, chips y fichas.
+- Short y entrega en 10 idiomas.
 
-- **Vídeo máster:** 1920×1080, unos 6 minutos.
-- **Short vertical:** 1080×1920, unos 45 s.
-- **10 pistas de audio dobladas**, del mismo largo exacto que el máster.
-- **Subtítulos .srt y metadatos** en los 10 idiomas.
-- **`Entrega_Final.zip`**, con la estructura que pidió el usuario.
+Lo que varía en cada vídeo es el **concepto, los personajes, el guion y el desenlace**, según lo que pida el
+usuario o lo que exija la historia.
 
-Habla con el usuario en español llano. Sus decisiones de diseño, ya tomadas:
-- **Formato fijo:** siempre dos islas y un barco para volver. Cambian los grupos, los personajes, el
-  guion, los eventos y los resultados.
-- **Dos pausas de aprobación:** el guion con la simulación, y luego la prueba en baja calidad.
-- **Un solo Short** por vídeo.
+Habla con el usuario en español llano. Todo lo que no conteste en la encuesta se queda como en el
+Experimento 001: dos islas, narración en español con `es-MX-JorgeNeural`, unos 6 minutos y tono documental
+con humor.
+
+## Paso 0 · Encuesta inicial (siempre, antes de generar)
+
+Envía esta encuesta tal cual y espera la respuesta. Si el usuario ya respondió algo en su mensaje,
+rellénalo tú y pregunta solo lo que falte.
+
+```
+ENCUESTA INICIAL — 100vs100
+
+1. Tema / conflicto central del video:
+2. ¿Qué deben lograr los equipos? (reto, meta, condición de victoria):
+3. Personajes principales (nombres, género, rasgos, nacionalidad; pueden ser 3 o más):
+4. Tono (épico, cómico, dramático, infantil, documental, etc.):
+5. Idioma (por defecto español; si eliges otro, se buscará una voz similar a es-MX-JorgeNeural):
+6. Duración deseada (la skill puede recomendar un tiempo similar si no encaja con los beats):
+7. Guion: ¿lo aportas tú, lo genero yo, o partimos de una idea y yo lo desarrollo?
+8. Escenario: por defecto dos islas. ¿Quieres cambiarlo? (dos planetas, dos países, etc.):
+9. Ajustes sutiles respecto al formato de referencia (ritmo, paleta, más/menos SFX, etc.):
+10. ¿Algo más que deba saber la skill? (espacio libre para ajustes extra fuera de la encuesta):
+```
+
+**Cómo interpretar las respuestas:**
+- **Respuestas en blanco:** se aplica lo predeterminado del Experimento 001.
+- **Reto (2):** es abierto, y lo que elijas decide qué se construye y qué mide la barra de progreso:
+
+  | Reto | `GOAL.kind` | Qué se ve |
+  |---|---|---|
+  | Volver a casa | `ship` | Barco; la salida se muestra con la escena `sail` |
+  | Levantar una estructura | `tower` | Torre |
+  | Fundar una ciudad o civilización | `city` | 9 edificios que van apareciendo |
+  | Sobrevivir o extinguirse primero | `population` | La gente que camina por la isla disminuye con la población |
+
+  Si el reto no encaja en ninguno, añade un tipo nuevo en `three/goal.ts`.
+- **Personajes (3):** no hay límite de número y la diversidad es total: cualquier género, altura (`height`),
+  complexión (`build`), tono de piel, peinado, barba, gafas y nacionalidad (`country` y `flag`).
+- **Idioma (5):** si no es español, elige con `edge-tts --list-voices` una voz masculina, cálida y enérgica
+  del idioma pedido, parecida a Jorge, y ponla en `MAIN_LANGUAGE` de `config.ts`. Si el idioma usa otra
+  escritura (japonés, árabe, hindi, ruso…), añade una fuente Noto de esa escritura como respaldo en
+  `hud/fonts.ts`, porque Pixelify Sans solo cubre alfabetos latino y cirílico.
+- **Duración (6):** la elige el usuario. El narrador dice unas **3,2 palabras por segundo** y cada beat
+  dura entre 3 y 6 s. Si el tiempo pedido no encaja con la estructura, propón el más cercano que sí
+  encaje y explica por qué. Por ejemplo, 3 min pedidos son ~30–35 beats y caben bien en 3:15.
+- **Escenario (8):** por defecto siempre dos islas. Solo se cambia (dos planetas, dos países…) si el
+  usuario lo pide o el guion lo exige de verdad. En ese caso hay que construir decorados nuevos en
+  `three/`: avisa de que tardará más y reutiliza el resto del motor.
+
+## Principios del formato
+
+1. **Nadie parte con ventaja por defecto.** A y B son solo dos lados. Puede ganar cualquiera, comparar dos
+   tipos de personas o darle a cada isla una herramienta distinta. El ranking y la lista de tareas eran
+   propios del Experimento 001: úsalos solo si la historia los necesita.
+2. **Tiene que parecer un experimento real.** El entorno afecta a la gente: enferman, mueren, nacen niños,
+   hay protestas, peleas y desacuerdos. La curva de progreso refleja todo eso (caídas, estancamientos,
+   remontadas) y tiene que coincidir con lo que dice el narrador.
+3. **Lo que se oye, se ve (punto crítico de retención).** Cada frase del narrador se muestra literalmente
+   en pantalla:
+   - Ejemplo: «Juan usó cocos para matar peces» se muestra con Juan con la pose `fish`, el objeto
+     `coconut`, la etiqueta `JUAN` y su `ficha`, y un montón de pescado (`fishpile`) en el suelo.
+   - Además, cada dato o número lleva su gráfico: chips, contadores, barras o el gráfico de curvas.
+   - Antes de dar un guion por bueno, revísalo beat a beat y pregúntate: ¿se ve exactamente lo que se dice?
+   - Si falta una acción o un objeto, créalo en `three/Kid.tsx` o `three/props.tsx`.
+4. **Ética.** Es un experimento mental sobre hábitos y sistemas, no sobre el valor de las personas. Sin
+   estereotipos dañinos sobre grupos reales, y con una moraleja justa con los dos bandos.
 
 ## Cómo es el proyecto
 
-`template/` es un proyecto Remotion completo y probado. Cada vídeo nuevo es una **copia** de esa plantilla:
+`template/` es el motor completo, en Remotion. Un proyecto nuevo es una copia de esa plantilla:
 
 ```
 python <skill>/scripts/nuevo_video.py <carpeta_nueva>
 ```
 
-Ese script copia la plantilla, ejecuta `npm ci` y comprueba node, ffmpeg/ffprobe, edge-tts, numpy y piper.
-Si falta ffmpeg en el PATH, en este equipo está en `~/tools/ffmpeg-x/ffmpeg-9.1-essentials_build/bin`.
+Ese script copia la plantilla, ejecuta `npm ci` y comprueba las herramientas. Si falta ffmpeg en el PATH,
+en este equipo está en `~/tools/ffmpeg-x/ffmpeg-9.1-essentials_build/bin`.
 
-Para un tema nuevo solo se tocan estos archivos de la copia. El resto es el motor, que ya funciona:
-
-| Archivo | Qué contiene |
+| Archivo de la copia | Qué se decide ahí |
 |---|---|
-| `src/story/config.ts` | Nombres de los grupos (A = el grupo "favorito", B = los que parten en desventaja), nº de experimento, textos de la tabla de ranking y de la lista de tareas, rótulos de los gráficos animados |
-| `src/story/cast.ts` | Personajes con nombre (4 en la isla A, 3 en la B): colores de ropa, pelo y piel |
-| `src/sim.ts` | Curvas de progreso del barco del experimento principal y modelo de los 100 experimentos de comprobación |
-| `src/story/guion.ts` | Guion del vídeo completo: una lista de *beats* (frase + escena + gráficos) |
-| `src/story/short.ts` | Guion del Short |
-| `localization/*.json` | Las 10 adaptaciones (guion, Short y metadatos) |
-| `localization/chapters.json` | Beat inicial de cada capítulo |
+| `src/story/config.ts` | Nombres de los dos lados, nº de experimento, `GOAL` (reto, rótulo, unidad, máximo), `MAIN_LANGUAGE`, textos de tablas y rótulos |
+| `src/story/cast.ts` | Todos los personajes con nombre y su aspecto |
+| `src/sim.ts` | Curvas del experimento principal (`KEYS.A` y `KEYS.B`), `SAIL_WEEK` (solo para barco) y modelo de los 100 experimentos |
+| `src/story/guion.ts` y `short.ts` | Guion por beats (frase, escena y gráficos) |
+| `localization/*.json` y `chapters.json` | Las 10 adaptaciones y los capítulos |
 
-Antes de escribir, lee el ejemplo completo en `references/ejemplo-experimento-001/` y las guías:
-- `references/guia-guion.md`: formato de un beat, escenas, poses, expresiones, iconos y efectos,
-  estructura narrativa y cómo cuadrar la simulación.
-- `references/guia-localizacion.md`: formato de cada idioma, reglas de alto CTR, voces y cómo ajustar
-  frases largas.
+Antes de escribir, lee las guías:
+- `references/guia-guion.md`: beats, escenas, poses y acciones, objetos, gráficos, estructura y simulación.
+- `references/guia-localizacion.md`: idiomas, voces, alto CTR y sincronización.
 - `references/guia-produccion.md`: comandos, tiempos, problemas conocidos y verificación.
+
+El ejemplo completo del Experimento 001 está en `references/ejemplo-experimento-001/`; un ejemplo corto con las acciones, los objetos y la meta «torre» de la v2.1, en `references/ejemplo-acciones/`.
 
 ## Flujo de trabajo
 
-Lleva una lista de tareas visible. Cada fase termina en algo comprobable.
+Lleva una lista de tareas visible. Hay dos pausas de aprobación.
 
-### Fase 1 · Concepto y guion (pausa de aprobación 1)
+### Fase 1 · Concepto y guion (pausa 1)
 
-1. **Concepto.** Acuerda con el usuario los dos grupos, qué ventaja tiene el grupo A y qué hábito le da
-   la vuelta al grupo B. Si el usuario solo da el tema, propón tú el resto.
-   - En el Experimento 001, A planificaba mejor, pero su ranking generó miedo y errores ocultos.
-     B aprendía haciendo y anotaba sus errores.
-   - La moraleja debe ser justa con los dos grupos.
-   - Sin estereotipos dañinos sobre grupos reales: el vídeo trata de hábitos, no de valer más o menos.
-2. **Crea el proyecto** con `nuevo_video.py` y edita `config.ts`, `cast.ts` y `sim.ts`.
-3. **Escribe `guion.ts`** con la misma estructura de 9 actos:
-   1. Gancho.
-   2. Reglas y apuesta.
-   3. Primeros días.
-   4. Crisis/tormenta y aparición del sistema dañino.
-   5. Alternativa del grupo B.
-   6. Coste del sistema.
-   7. Giro y carrera final.
-   8. Los 100 experimentos.
-   9. Moraleja y cierre.
+1. **Encuesta.** Haz la encuesta y resume en 5 líneas el concepto resultante: lados, reto, giro,
+   desenlace previsto y duración.
+2. **Proyecto.** Créalo con `nuevo_video.py`. Edita `config.ts` (GOAL, grupos, idioma), `cast.ts` y `sim.ts`.
+3. **Guion.** Escribe o adapta `guion.ts` con la estructura de 9 actos que describe la guía. El número de
+   beats sale de la duración pedida. Si el usuario aportó su guion, conviértelo a beats sin cambiar su
+   sentido.
+   - Las cifras que dice el narrador tienen que salir de `sim.ts`.
+   - Cada frase tiene su imagen literal (principio 3).
+4. **Short.** Escribe `short.ts`: unos 12 beats y unos 45 s. Llega hasta el momento de máxima tensión,
+   no revela el desenlace y termina con la apuesta y la tarjeta «VÍDEO COMPLETO».
+5. **Comprobación.** Ejecuta `npx tsc --noEmit` y comprueba que `SWEEP_STATS` cuenta lo que dice el
+   guion: imprímelo con tsx.
+6. **Aprobación.** Presenta el guion, la tabla «frase → qué se ve», el resumen de la simulación y la
+   duración estimada. **Detente** hasta que el usuario apruebe.
 
-   Apunta a unos 80 beats y unas 1 150 palabras, que salen unos 6 minutos. Las cifras que dice el
-   narrador tienen que salir de `sim.ts`. Cada frase con un dato, recurso o personaje lleva su apoyo
-   gráfico: `chips`, `ficha`, `fx`, `mark` o `label`.
-4. **Escribe `short.ts`:**
-   - Unos 12 beats y unos 45 s.
-   - Llega hasta el momento de máxima tensión y no revela el ganador.
-   - Termina con una pregunta y la apuesta (`popup`), más una tarjeta «VÍDEO COMPLETO».
-5. **Comprueba** que el proyecto compila con `npx tsc --noEmit`. Confirma también que el modelo de
-   `sim.ts` da el resultado que cuenta el guion: imprime `SWEEP_STATS` con tsx.
-6. **Presenta para aprobar:**
-   - El guion (texto de cada beat).
-   - El resumen de la simulación: curvas, semana de llegada y resultado de los 100 experimentos.
-   - La lista de capítulos propuesta.
+### Fase 2 · Prueba en baja calidad (pausa 2)
 
-   **Detente** hasta que el usuario lo apruebe o pida cambios.
-
-### Fase 2 · Prueba en baja calidad (pausa de aprobación 2)
-
-1. `npm run preparar`: exporta el guion, genera la voz española (edge-tts `es-MX-JorgeNeural` a +20 %,
-   silencios recortados), construye la línea de tiempo y la música y los efectos.
-2. Revisa fotogramas sueltos antes de renderizar todo, porque el render completo tarda bastante:
-   - Vídeo completo: `npm run stills -- <frames>`.
-   - Short: `COMP=Short npm run stills -- <frames>`.
-   - Usa `npm run beats` para elegir los frames.
-   - Comprueba que no haya personajes tapados por paneles, textos cortados, escenas oscuras ni iconos vacíos.
-3. Renderiza las pruebas: `npm run prueba` (vídeo completo, ~15 min) y `npm run prueba-short` (~2 min).
-   Van a 1080p muy comprimido, porque la fuente pixel art no se lee a media resolución.
-4. Envía los dos vídeos al usuario y **detente** para recoger sus notas. Aplica los cambios y repite
-   esta fase hasta que lo apruebe.
+1. **Preparar.** `npm run preparar`: exporta el guion y el idioma, genera la voz, la línea de tiempo y la
+   música y los efectos.
+2. **Fotogramas.** Revisa fotogramas con `npm run stills -- <frames>`; para el Short, `COMP=Short` delante.
+   Usa `npm run beats` para elegirlos. Comprueba:
+   - Que se ve lo que se dice.
+   - Que nadie queda tapado ni cortado.
+   - Que los carteles se leen.
+   - Que las escenas oscuras se distinguen.
+3. **Pruebas.** Renderiza con `npm run prueba` y `npm run prueba-short`, en segundo plano. Envíalas al
+   usuario y **detente** para recoger sus notas. Repite esta fase hasta que lo apruebe.
 
 ### Fase 3 · Entrega final (sin pausas)
 
-1. Borra las pruebas antiguas y los temporales de Remotion (`%TEMP%/remotion-*`, `react-motion-render*`),
-   y comprueba que haya al menos 5 GB libres.
-2. `npm run master` (~40 min) y `npm run short`, en segundo plano.
-3. Mientras se renderizan, escribe:
-   - Los metadatos españoles (`localization/es.json`) con las reglas de alto CTR.
-   - Las 9 adaptaciones culturales (no literales) en el mismo formato.
-   - `localization/chapters.json`, con capítulos de al menos 10 s entre sí.
+1. **Espacio.** Libera espacio: borra pruebas antiguas, `out/check` y los temporales de Remotion en `%TEMP%`.
+   Hacen falta al menos 5 GB libres.
+2. **Render final.** `npm run master` y `npm run short`, en segundo plano.
+3. **Metadatos y traducciones.** Mientras se renderizan, escribe:
+   - Los metadatos del idioma principal, con alto CTR.
+   - Las otras 9 adaptaciones culturales, no literales.
+   - `chapters.json`.
 
-   Valida todo con `npm run check`.
-4. `npm run entrega` (`scripts/localize.py`) hace lo siguiente:
-   - Dobla cada idioma colocando cada frase en el mismo instante que la española.
-   - Si una frase no cabe en su hueco, sube el `--rate` y, si aún hace falta, aplica `atempo`, que no
-     cambia el tono.
-   - Mezcla la voz con la música y los efectos del máster e iguala el volumen al del máster.
-   - Fija cada pista a la cantidad exacta de muestras del máster.
-   - Genera los SRT y los metadatos.
-   - Crea `out/Entrega_Final/` y `out/Entrega_Final.zip`.
+   Valídalo con `npm run check`.
+4. **Entrega.** `npm run entrega` dobla los otros 9 idiomas, sincronizados al milisegundo con el máster.
+   También genera los SRT y los metadatos, y crea **solo** `out/Entrega_Final.zip`: la carpeta intermedia
+   se borra sola. Si algún idioma necesita `atempo` por encima de 1,10, condensa sus frases y repite.
+5. **Verificación.** Comprueba duraciones exactas, volumen de unos −16 LUFS y la integridad del ZIP.
+   Después borra los temporales (`out/check`, pruebas, `%TEMP%`).
+6. **Mensaje final.** Entrega el ZIP con un mensaje breve: qué se hizo y alguna novedad o corrección
+   importante.
 
-   Si el informe muestra un `atempo` máximo por encima de 1,10 en algún idioma, condensa esas frases en
-   su JSON y vuelve a ejecutarlo. La caché hace que la segunda vuelta sea rápida.
-5. Verifica antes de anunciar la entrega:
-   - Todas las pistas tienen el mismo número de muestras que su vídeo (ffprobe `duration_ts`).
-   - El volumen de todas está a unos −16 LUFS.
-   - El ZIP pasa `testzip()` y tiene 70 archivos.
-6. Entrega el ZIP y un resumen breve. El resumen incluye:
-   - Qué voz va en cada idioma.
-   - Qué frases hubo que acelerar o condensar.
-   - Cualquier respaldo usado (Piper).
-   - Aviso de que los textos dentro del vídeo siguen en español.
-   - Aviso de que las traducciones no las revisó un hablante nativo.
-
-## Estructura de Entrega_Final.zip
+## Entrega_Final.zip (limpio)
 
 ```
 Entrega_Final.zip
-├── 01_MASTER_VIDEO/   video_master.mp4 · subtitulos_master.srt · guion_final.txt
-├── 02_IDIOMAS/        01_Ingles … 10_Aleman / audio_<cod>.wav · subtitulos_<cod>.srt · metadatos_<cod>.txt
-├── 03_SHORTS/         short_01.mp4 · metadatos_shorts.txt · audios_shorts/<NN_Idioma>/audio_short_<cod>.wav
-└── informe_sincronizacion.json
+├── RESUMEN.txt          breve: qué se hizo + notas importantes (no es un inventario)
+├── 01_MASTER_VIDEO/     video_master.mp4 · subtitulos_master.srt · guion_final.txt
+├── 02_IDIOMAS/          NN_Idioma/ audio_<cod>.wav · subtitulos_<cod>.srt · metadatos_<cod>.txt
+└── 03_SHORTS/           short_01.mp4 · metadatos_shorts.txt · audios_shorts/NN_Idioma/audio_short_<cod>.wav
 ```
 
-Idiomas y carpetas: `01_Ingles` (en), `02_Espanol` (es), `03_Hindi` (hi), `04_Portugues` (pt),
+Carpetas de idioma: `01_Ingles` (en), `02_Espanol` (es), `03_Hindi` (hi), `04_Portugues` (pt),
 `05_Arabe` (ar), `06_Indonesio` (id), `07_Ruso` (ru), `08_Frances` (fr), `09_Japones` (ja), `10_Aleman` (de).
+
+- **Idioma principal:** su audio sale del propio máster.
+- **Idioma principal fuera de la lista:** se añade como carpeta extra (`folder` en su JSON).

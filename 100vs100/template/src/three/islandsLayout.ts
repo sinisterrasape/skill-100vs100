@@ -48,6 +48,26 @@ export const setLocation = (k: IslandKey, set: SetId, shipOnHill: boolean): [num
   }
 };
 
+// Where a land-based goal (tower, city) is built: on the east arm of the island (well inside the
+// map views), the closest spot to (cx+9, z-1) whose whole footprint is dry land and low.
+const findSpot = (k: IslandKey, r: number): [number, number, number] => {
+  const c = centerOf(k);
+  let best: [number, number, number] = [c[0] + 9, -1, 1];
+  let bestD = Infinity;
+  for (let x = c[0] - 12; x <= c[0] + 12; x++)
+    for (let z = -12; z <= 6; z++) {
+      let ok = true;
+      for (let dx = -r; dx <= r && ok; dx++) for (let dz = -r; dz <= r && ok; dz++) if (groundAt(k, x + dx, z + dz) === undefined) ok = false;
+      const d = Math.hypot(x - (c[0] + 9), z + 1) + 2 * maxGround(k, x, z, r, r);
+      if (ok && d < bestD) {
+        bestD = d;
+        best = [x, z, maxGround(k, x, z, r, r)];
+      }
+    }
+  return best;
+};
+export const GOAL_SPOT = { A: findSpot("A", 1), B: findSpot("B", 1) };
+
 // The ultimos haul their hull up the hill before the storm and bring it back down to launch
 export const HILL_WEEKS: [number, number] = [45.5, 400];
 export const SHIP_HILL: [number, number] = [ISLAND_B[0] + 1, -9];

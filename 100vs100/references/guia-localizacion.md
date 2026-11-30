@@ -28,7 +28,10 @@ están los 10 idiomas del Experimento 001: sobrescríbelos con el tema nuevo.
 }
 ```
 
-- `es.json` lleva `lines: null` y `short: null`: el audio español se extrae del propio máster.
+- El **idioma principal** (`MAIN_LANGUAGE` en `config.ts`, por defecto `es`) lleva `lines: null` y `short: null`: su audio se extrae del propio máster.
+  - Su JSON solo necesita los metadatos.
+  - Si el principal es otro idioma (por ejemplo `en`), `es.json` pasa a necesitar `lines` y `short` traducidos, como cualquier doblaje.
+  - Si el principal no está entre los 10, crea su JSON con un `folder` propio (por ejemplo `00_Italiano`); se añade como carpeta extra.
 - Si un idioma usa el respaldo local, `voice` vale `"piper:<modelo>"` y se puede añadir `"voice_note"`,
   que se copia a los metadatos.
 - `npm run check` valida todo antes de generar:
@@ -67,7 +70,9 @@ están los 10 idiomas del Experimento 001: sobrescríbelos con el tema nuevo.
 Si dos partes quedan demasiado juntas, fusiónalas en un solo título, por ejemplo «Semana 130 y año 5: …».
 Los tiempos de los capítulos valen para todos los idiomas, porque el doblaje respeta los tiempos del máster.
 
-## Voces (elegidas por parecido al narrador: masculino, cálido, enérgico)
+## Voces (elegidas por parecido al narrador de referencia, `es-MX-JorgeNeural`: masculino, cálido, enérgico)
+
+Para un idioma principal distinto, elige del mismo modo una voz de `edge-tts --list-voices`: preferiblemente masculina, con estilo «Friendly/Positive» o «Passion», y una velocidad base de +12 % a +20 %.
 
 | Idioma | Carpeta | Voz | Velocidad base |
 |---|---|---|---|
@@ -98,15 +103,16 @@ Los tiempos de los capítulos valen para todos los idiomas, porque el doblaje re
 - **Si no cabe:** la regenera con más `--rate`, hasta +60 %. Lo que falte lo ajusta con `atempo`, que no
   cambia el tono. Nunca corta frases.
 - **Límite de calidad:** un `atempo` por encima de ~1,10 ya se nota acelerado.
-  - El informe (`informe_sincronizacion.json` y la línea «AUDIO» de los metadatos) muestra el máximo por idioma.
+  - La línea «AUDIO» de cada `metadatos_<cod>.txt` y la salida de `npm run entrega` muestran el máximo por idioma.
   - Si se pasa, condensa esas frases en el JSON: menos palabras, mismo sentido.
   - En el Experimento 001 pasó con hindi y árabe: hubo que condensar 17 y 10 frases y subir su velocidad
     base a +20 %.
+- **Resumen del ZIP:** `RESUMEN.txt` incluye una nota automática para cada idioma que tuvo que acelerarse por encima de ×1,06 o que usó Piper.
 - **Formato de las pistas:**
   - WAV estéreo a 48 kHz, con la música y los efectos del máster debajo.
   - Volumen igualado al del máster (unos −16 LUFS, pico real ≤ −1,5 dBTP).
   - Longitud fijada a la muestra exacta del vídeo.
 - **Subtítulos:** usan los tiempos reales de cada frase colocada. Se parten en trozos de unos 42
   caracteres (22 en japonés) y nunca dejan una palabra suelta en su propio subtítulo.
-- **Textos dentro del vídeo:** carteles, fichas y barras siguen en español; solo el audio y los
-  subtítulos se localizan. Avísalo en la entrega.
+- **Textos dentro del vídeo:** carteles, fichas y barras van en el idioma principal; los demás idiomas
+  solo se localizan en audio y subtítulos. `RESUMEN.txt` ya lo avisa.

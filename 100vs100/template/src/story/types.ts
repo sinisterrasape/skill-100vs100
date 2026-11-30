@@ -3,18 +3,34 @@ import type { IconName } from "../hud/Icons";
 export type IslandKey = "A" | "B"; // A = 100 primeros, B = 100 últimos
 export type View = "both" | "A" | "B" | "A-camp" | "B-beach" | "B-hill" | "A-meet" | "B-camp" | "sky";
 export type Weather = "sun" | "dusk" | "storm" | "night";
-export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist" | "ship" | "cliff";
+// build = the goal under construction (ship, tower, city… see GOAL in config.ts) · field = open ground for any action
+export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist" | "ship" | "cliff" | "build" | "field";
 export type TimeOfDay = "day" | "dusk" | "night";
-export type Pose = "stand" | "talk" | "point" | "carry" | "lie" | "sit" | "work" | "shake" | "climb" | "cheer" | "hold" | "walk" | "deny";
-export type CharId = "teo" | "nuria" | "iker" | "mateo" | "lola" | "gus" | "dani";
+export type Pose =
+  | "stand" | "talk" | "point" | "carry" | "lie" | "sit" | "work" | "shake" | "climb" | "cheer" | "hold" | "walk" | "deny"
+  // actions to show exactly what the narrator says
+  | "fish" | "chop" | "hammer" | "eat" | "fight" | "protest" | "sick" | "dead" | "sleep" | "crouch" | "throw";
+// objects a character holds in the right hand (see three/props.tsx)
+export type PropId =
+  | "coconut" | "spear" | "axe" | "hammer" | "fish" | "torch" | "sign" | "book" | "rod" | "basket" | "log"
+  | "stone" | "bowl" | "shovel" | "flag" | "saw" | "plank" | "baby" | "bottle" | "seed";
+// objects placed on the ground of a close-up set (see three/props.tsx)
+export type SceneObjId =
+  | "grave" | "tent" | "crate" | "fishpile" | "cocopile" | "woodpile" | "rockpile" | "campfire" | "well" | "crop"
+  | "banner" | "cradle" | "bed" | "table" | "tower" | "house" | "wall" | "flagpole" | "barrel" | "boat";
+export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
+// any key of CAST in cast.ts (as many named characters as the story needs)
+export type CharId = string;
 export type Mood = "normal" | "tense" | "calm" | "triumph";
 export type LabelColor = "A" | "B" | "red" | "yellow" | "white";
 
 export type Expr = "neutral" | "happy" | "sad" | "angry" | "surprised";
-export type CastRef = { id: CharId; pose?: Pose; tag?: string; expr?: Expr };
+// prop = object in the hand · sign = text on a protest sign · size = scale (babies ≈ 0.55)
+export type CastRef = { id: CharId; pose?: Pose; tag?: string; expr?: Expr; prop?: PropId; sign?: string; size?: number };
 
 // campPose: what the crowd gathered at the camp of the island in view is doing
-export type MapScene = { kind: "map"; view: View; weather?: Weather; sail?: IslandKey[]; campPose?: Pose };
+// finish = fireworks over that island's finished goal (tower, city…); sail = only when the goal is a ship
+export type MapScene = { kind: "map"; view: View; weather?: Weather; sail?: IslandKey[]; campPose?: Pose; finish?: IslandKey };
 export type SetScene = {
   kind: "set";
   set: SetId;
@@ -25,6 +41,7 @@ export type SetScene = {
   hull?: number; // ship set: 0..1 how built the hull is
   rotten?: boolean; // ship set: highlight the rotten rudder
   broken?: boolean; // ship set: cracked hull
+  props?: SceneProp[]; // objects on the ground: graves, piles, tents, banners…
 };
 export type CardScene = { kind: "card"; title: string; sub?: string; tone?: "dark" | "red" | "gold" };
 export type ChartScene = { kind: "chart" };

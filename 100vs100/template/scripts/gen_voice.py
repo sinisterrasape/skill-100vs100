@@ -17,8 +17,11 @@ from pathlib import Path
 
 import edge_tts
 
-VOICE = "es-MX-JorgeNeural"
-RATE = "+20%"
+_MAIN = Path(__file__).resolve().parent.parent / "public" / "audio" / "main_language.json"
+_cfg = json.loads(_MAIN.read_text(encoding="utf-8")) if _MAIN.exists() else {}
+# reference voice: es-MX-JorgeNeural; for another main language use a similar male, warm, energetic voice
+VOICE = _cfg.get("voice", "es-MX-JorgeNeural")
+RATE = _cfg.get("rate", "+20%")
 PITCH = "+2Hz"
 # trim leading/trailing silence, shorten inner pauses longer than 0.22 s to 0.16 s, slight lift
 TRIM = (

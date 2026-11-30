@@ -1,4 +1,4 @@
-﻿import { ThreeCanvas } from "@remotion/three";
+import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useCurrentFrame, useVideoConfig } from "remotion";
@@ -9,13 +9,15 @@ import type { IslandKey, Pose } from "../story/types";
 import { Boarding } from "./Boarding";
 import { Birds, Fish, MapPeople, SEA_SPOTS } from "./Fauna";
 import { MapClouds } from "./Sky";
-import { ISLAND_A, ISLAND_B, ISLANDS, maxGround, SHIP_HILL } from "./islandsLayout";
-import { shipVoxels } from "./ship";
+import { GOAL_SPOT, ISLAND_A, ISLAND_B, ISLANDS, maxGround, SHIP_HILL } from "./islandsLayout";
+import { goalVoxels } from "./goal";
+import { GOAL } from "../story/config";
+import { Fireworks } from "./Fauna";
 import { VoxelSet } from "./voxels";
 
 export { ISLAND_A, ISLAND_B };
 
-export type MapShip = { x: number; z: number; progress: number; visible: boolean; onHill?: boolean; rock?: number };
+export type MapShip = { island: "A" | "B"; x: number; z: number; progress: number; visible: boolean; onHill?: boolean; rock?: number };
 const SHIP_SCALE = 0.85;
 const HILL_Y = maxGround("B", SHIP_HILL[0], SHIP_HILL[1], 1, 4);
 
@@ -70,8 +72,17 @@ const Rain = ({ center, intensity }: { center: [number, number, number]; intensi
 };
 
 const Ship = ({ ship }: { ship: MapShip }) => {
-  const vox = useMemo(() => shipVoxels(ship.progress, { scale: SHIP_SCALE }), [ship.progress]);
+  const vox = useMemo(() => goalVoxels(ship.progress, { scale: SHIP_SCALE }), [ship.progress]);
   if (!ship.visible) return null;
+  if (GOAL.kind !== "ship") {
+    // land structure (tower, city…) on its spot of dry land
+    const [gx, gz, gy] = GOAL_SPOT[ship.island];
+    return (
+      <group position={[gx, gy - 0.05, gz]}>
+        <VoxelSet voxels={vox} />
+      </group>
+    );
+  }
   const y = ship.onHill ? HILL_Y - 0.1 : -0.35;
   return (
     <group position={[ship.x, y, ship.z]} rotation={[ship.rock ?? 0, -Math.PI / 2, 0]}>
@@ -90,6 +101,8 @@ export const IslandsScene = ({
   ships,
   campPose,
   boarding,
+  alive = { A: 1, B: 1 },
+  finish,
 }: {
   pose: CamPose;
   storm: number;
@@ -100,6 +113,8 @@ export const IslandsScene = ({
   ships: MapShip[];
   campPose: { A: Pose; B: Pose };
   boarding?: { island: IslandKey; lf: number; shipX: number; shipZ: number };
+  alive?: { A: number; B: number }; // share of islanders still alive (population goal)
+  finish?: IslandKey; // fireworks over that island
 }) => {
   const { width, height } = useVideoConfig();
   const frame = useCurrentFrame();
@@ -154,8 +169,9 @@ export const IslandsScene = ({
       ))}
       <MapClouds t={t} storm={storm} dusk={dusk} night={night} />
       {boarding ? <Boarding {...boarding} t={t} /> : null}
-      <MapPeople t={t} island="A" campPose={campPose.A} still={still} />
-      <MapPeople t={t} island="B" campPose={campPose.B} still={still} />
+      <MapPeople t={t} island="A" campPose={campPose.A} still={still} alive={alive.A} />
+      <MapPeople t={t} island="B" campPose={campPose.B} still={still} alive={alive.B} />
+      {finish ? <Fireworks t={t} at={GOAL.kind === "ship" ? [finish === "A" ? ISLAND_A[0] : ISLAND_B[0], 4, 0] : [GOAL_SPOT[finish][0], GOAL_SPOT[finish][2] + 8, GOAL_SPOT[finish][1]]} /> : null}
       {storm < 0.5 && night < 0.5 ? (
         <>
           <Birds t={t} centers={[[ISLAND_A[0], ISLAND_A[2]], [ISLAND_B[0], ISLAND_B[2]]]} count={14} />

@@ -44,6 +44,12 @@ TRIM = (
     "acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=2"
 )
 ORDER = ["en", "es", "hi", "pt", "ar", "id", "ru", "fr", "ja", "de"]
+# language the master is narrated in (export-guion.ts writes it from MAIN_LANGUAGE in config.ts).
+# Its audio comes straight from the master; the other languages are dubbed. A main language outside
+# ORDER is added as an extra folder (its localization/<code>.json must give a "folder").
+MAIN = json.loads((AUDIO / "main_language.json").read_text(encoding="utf-8"))["code"] if (AUDIO / "main_language.json").exists() else "es"
+if MAIN not in ORDER:
+    ORDER = [MAIN] + ORDER
 # chapter = first beat of each part of the story (>= 10 s apart for YouTube), from localization/chapters.json
 CHAPTER_BEATS = json.loads((LOC / "chapters.json").read_text(encoding="utf-8"))["beats"]
 MAX_RATE = 60  # never push edge-tts beyond +60 %
@@ -307,6 +313,27 @@ def shorts_txt(locs: list[dict]) -> str:
     return "\n".join(out)
 
 
+def summary_txt(locs: dict, report: dict, master_ms: int, short_ms: int) -> str:
+    """Short, useful summary for the zip: what was made and anything worth knowing. Not an inventory."""
+    title = locs[MAIN]["title"]
+    lines = [
+        f"ENTREGA · {title}",
+        f"Vídeo {master_ms / 1000:.0f} s (1920x1080) · Short {short_ms / 1000:.0f} s (1080x1920) · idioma principal: {MAIN}",
+        f"Doblajes: {', '.join(c for c in ORDER if c != MAIN)}. Cada pista dura exactamente lo mismo que su vídeo.",
+    ]
+    notes = []
+    for c, r in report.items():
+        if c == MAIN:
+            continue
+        if r["voice"].startswith("piper:"):
+            notes.append(f"{c}: voz local Piper ({r['voice'][6:]}) porque edge-tts no respondió en este idioma.")
+        worst = max(r["main"]["max_atempo"], r["short"]["max_atempo"])
+        if worst > 1.06:
+            notes.append(f"{c}: algunas frases aceleradas hasta x{worst:.2f} para caber en su tiempo.")
+    notes.append("Los textos dentro del vídeo están en el idioma principal; los demás idiomas van en audio y subtítulos.")
+    return "\n".join(lines + ["", "Notas:"] + [f"- {n}" for n in notes]) + "\n"
+
+
 # ---------------------------------------------------------------- main
 def check() -> bool:
     """Validate every localization file before spending time on voices and renders."""
@@ -322,10 +349,10 @@ def check() -> bool:
             continue
         d = json.loads(p.read_text(encoding="utf-8"))
         errs = []
-        if code != "es":
-            if len(d["lines"]) != n_main:
+        if code != MAIN:
+            if len(d["lines"] or []) != n_main:
                 errs.append(f"lines {len(d['lines'])} != {n_main}")
-            if len(d["short"]) != n_short:
+            if len(d["short"] or []) != n_short:
                 errs.append(f"short {len(d['short'])} != {n_short}")
         if len(d["title"]) > 60:
             errs.append(f"título de {len(d['title'])} caracteres (máx. 60)")
@@ -371,9 +398,9 @@ async def main():
     # 01 master
     shutil.copy2(master, d1 / "video_master.mp4")
     es_items = [(b["voiceStart"] / FPS, (b["voiceStart"] + b["voiceFrames"]) / FPS, t) for b, t in zip(tl_main["beats"], guion)]
-    write_srt(d1 / "subtitulos_master.srt", es_items, "es")
+    write_srt(d1 / "subtitulos_master.srt", es_items, MAIN)
     (d1 / "guion_final.txt").write_text(
-        "GUION FINAL · Experimento 001 (vídeo completo)\n\n"
+        "GUION FINAL (vídeo completo)\n\n"
         + "\n".join(f"[{fmt_ts(s, '.')}] {t}" for s, _, t in es_items)
         + "\n\nGUION · SHORT 01\n\n"
         + "\n".join(f"[{fmt_ts(b['voiceStart'] / FPS, '.')}] {t}" for b, t in zip(tl_short["beats"], guion_s)),
@@ -390,11 +417,11 @@ async def main():
         folder.mkdir()
         sfold = d3 / "audios_shorts" / d["folder"]
         sfold.mkdir()
-        if code == "es":
-            for src, dst, n in ((master, folder / "audio_es.wav", n_main), (short, sfold / "audio_short_es.wav", n_short)):
+        if code == MAIN:
+            for src, dst, n in ((master, folder / f"audio_{code}.wav", n_main), (short, sfold / f"audio_short_{code}.wav", n_short)):
                 run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-vn", "-af", f"aresample={SR},apad,atrim=end_sample={n}", "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(dst)])
                 assert wav_samples(dst) == n
-            shutil.copy2(d1 / "subtitulos_master.srt", folder / "subtitulos_es.srt")
+            shutil.copy2(d1 / "subtitulos_master.srt", folder / f"subtitulos_{code}.srt")
             info = f"Voz: {d['voice']} (original del máster) · duración {master_ms} ms"
             report[code] = {"ms": master_ms, "samples": n_main, "source": "master"}
         else:
@@ -415,12 +442,14 @@ async def main():
 
     shutil.copy2(short, d3 / "short_01.mp4")
     (d3 / "metadatos_shorts.txt").write_text(shorts_txt([locs[c] for c in ORDER]), encoding="utf-8")
-    (DELIVERY / "informe_sincronizacion.json").write_text(json.dumps({"master_ms": master_ms, "short_ms": short_ms, "sample_rate": SR, "languages": report}, indent=1, ensure_ascii=False), encoding="utf-8")
+    (DELIVERY / "RESUMEN.txt").write_text(summary_txt(locs, report, master_ms, short_ms), encoding="utf-8")
 
     zip_base = OUT / "Entrega_Final"
     if (OUT / "Entrega_Final.zip").exists():
         (OUT / "Entrega_Final.zip").unlink()
     shutil.make_archive(str(zip_base), "zip", root_dir=DELIVERY)
+    # keep only the zip: the folder is a duplicate of its contents
+    shutil.rmtree(DELIVERY)
     print("ZIP:", OUT / "Entrega_Final.zip")
 
 

@@ -10,6 +10,9 @@ import { type CamPose, lensed, orbitPose } from "./camera";
 import { Birds, Fish } from "./Fauna";
 import { SetSky } from "./Sky";
 import { Kid } from "./Kid";
+import { goalVoxels } from "./goal";
+import { SceneObject } from "./props";
+import { GOAL } from "../story/config";
 import { shipVoxels } from "./ship";
 import type { Voxel } from "./voxels";
 import { VoxelSet } from "./voxels";
@@ -39,14 +42,17 @@ export const setPose = (spec: SetSpec, frame: number, segDur = 300, beatStarts: 
 const basePose = (spec: SetSpec): CamPose => {
   const side = spec.set === "cliff" ? 1.5 : 0;
   const base: CamPose =
-    spec.set === "ship"
+    spec.set === "ship" || spec.set === "build"
       ? { pos: [2, 5.2, 13], target: [0, 1.8, -1.5], fov: 40 }
       : spec.set === "board" || spec.set === "checklist"
         ? { pos: [0, 3.4, 10.5], target: [0, 2.3, -1.5], fov: 40 }
         : spec.set === "cliff"
           ? { pos: [side + 4, 4.5, 10], target: [1, 2.2, -1], fov: 42 }
           : { pos: [0, 4.4, 11.5], target: [0, 1.5, 0], fov: 40 };
-  return base;
+  // big groups: step back so nobody is cut at the edges
+  const extra = Math.max(0, spec.cast.length - 4);
+  if (!extra) return base;
+  return { ...base, pos: [base.pos[0], base.pos[1] + extra * 0.45, base.pos[2] + extra * 1.6] };
 };
 
 // ---- where the named cast stands in each set ----
@@ -58,12 +64,21 @@ const SLOTS: Record<string, [number, number, number, number][]> = {
   cliff: [[0.5, 0, 1.2, 0.2], [-2.2, 0, 1.6, 0.4], [3, 0, 0.6, -0.2]],
 };
 
+// More characters than slots: spread everyone on a shallow arc facing the camera
+const arcSlots = (n: number): [number, number, number, number][] =>
+  Array.from({ length: n }, (_, i) => {
+    const u = n === 1 ? 0.5 : i / (n - 1);
+    const x = (u - 0.5) * Math.min(12, 1.9 * n);
+    return [x, 0, 1.6 - Math.abs(u - 0.5) * 1.6 + (i % 2) * 0.5, -x * 0.07];
+  });
+
 export const castPositions = (spec: SetSpec) => {
-  const slots = SLOTS[spec.set === "checklist" ? "board" : spec.set] ?? SLOTS.default;
+  const base = SLOTS[spec.set === "checklist" ? "board" : spec.set === "build" ? "ship" : spec.set] ?? SLOTS.default;
+  const slots = spec.cast.length > base.length ? arcSlots(spec.cast.length) : base;
   return spec.cast.map((c, i) => {
     const s = slots[i % slots.length];
     if (c.pose === "climb") return { ref: c, pos: [3.2, 2.2, -0.4] as [number, number, number], rot: -0.3 };
-    if (c.pose === "lie") return { ref: c, pos: [s[0], 0, s[2] - 1] as [number, number, number], rot: 0.6 };
+    if (c.pose === "lie" || c.pose === "sleep" || c.pose === "dead") return { ref: c, pos: [s[0], 0, s[2] - 1] as [number, number, number], rot: 0.6 };
     return { ref: c, pos: [s[0], s[1], s[2]] as [number, number, number], rot: s[3] };
   });
 };
@@ -100,7 +115,7 @@ const buildSet = (spec: SetSpec) => {
   const v: Voxel[] = [];
   const emissive: Voxel[] = [];
   const time = spec.time ?? "day";
-  const grassy = spec.set === "meeting" || spec.set === "board" || spec.set === "checklist";
+  const grassy = spec.set === "meeting" || spec.set === "board" || spec.set === "checklist" || spec.set === "field";
   const rocky = spec.set === "cliff";
   // ground
   for (let x = -16; x <= 16; x++)
@@ -151,7 +166,12 @@ const buildSet = (spec: SetSpec) => {
     // a torch
     v.push({ x: -5, y: 1.2, z: -1.5, sx: 0.2, sy: 2.4, sz: 0.2, color: "#5c3a20" });
   }
-  if (spec.set === "ship") {
+  if (spec.set === "build" && GOAL.kind !== "ship") {
+    // the goal under construction (tower, city…), with a pile of materials
+    for (const b of goalVoxels(spec.hull ?? 0.5, { scale: 1.6 })) v.push({ ...b, z: b.z - 4 });
+    for (let i = 0; i < 4; i++) v.push({ x: 6 + (i % 2) * 0.2, y: 0.25 + i * 0.4, z: 0.5, sx: 0.5, sy: 0.4, sz: 3, color: "#9a6a3c" });
+  }
+  if (spec.set === "ship" || (spec.set === "build" && GOAL.kind === "ship")) {
     for (const b of shipVoxels(spec.hull ?? 0.5, { broken: spec.broken, rotten: spec.rotten })) v.push({ ...b, z: b.z - 2.5, y: b.y + 0.4 });
     // stands and scaffold
     for (const x of [-3, 0, 3]) v.push({ x, y: 0.2, z: -2.5, sx: 0.5, sy: 0.5, sz: 2.4, color: "#5c3a20" });
@@ -181,7 +201,7 @@ const extrasFor = (spec: SetSpec) => {
       pos: [Math.cos(a) * rad, 0, Math.sin(a) * rad * 0.55 - 1.5] as [number, number, number],
       rot: -a - Math.PI / 2,
       seed: i + 3,
-      pose: (spec.set === "ship" ? "work" : r() > 0.7 ? "talk" : "stand") as CastRef["pose"],
+      pose: (spec.set === "ship" || spec.set === "build" ? "work" : r() > 0.7 ? "talk" : "stand") as CastRef["pose"],
     };
   });
 };
@@ -258,8 +278,13 @@ export const SetScene = ({ spec, frame, segDur, beatStarts, wide }: { spec: SetS
       {extras.map((e, i) => (
         <Kid key={`x${i}`} look={e.look} pose={e.pose} t={t} seed={e.seed} position={e.pos} rotation={e.rot} />
       ))}
-      {placed.map((p, i) => (
-        <Kid key={p.ref.id + i} look={CAST[p.ref.id]} pose={p.ref.pose} expr={p.ref.expr} t={t} seed={i} position={p.pos} rotation={p.rot} />
+      {placed.map((p, i) => {
+        const look = CAST[p.ref.id];
+        if (!look) throw new Error(`Personaje "${p.ref.id}" no existe en cast.ts`);
+        return <Kid key={p.ref.id + i} look={look} pose={p.ref.pose} expr={p.ref.expr} prop={p.ref.prop} t={t} seed={i} position={p.pos} rotation={p.rot} scale={p.ref.size ?? 1} />;
+      })}
+      {(spec.props ?? []).map((o, i) => (
+        <SceneObject key={`o${i}`} p={o} />
       ))}
     </ThreeCanvas>
   );

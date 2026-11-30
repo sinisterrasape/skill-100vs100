@@ -14,7 +14,10 @@ const KID_SCALE = 0.42;
 export const DECK_Y = 1.22; // standing height on the deck (world)
 const WALL_Y = 1.8; // top of the gunwale, where the plank lands
 
-const NAMED: Record<IslandKey, CharId[]> = { A: ["teo", "nuria", "iker", "mateo"], B: ["lola", "gus", "dani"] };
+const NAMED: Record<IslandKey, CharId[]> = {
+  A: Object.keys(CAST).filter((k) => CAST[k].island === "A").slice(0, CREW),
+  B: Object.keys(CAST).filter((k) => CAST[k].island === "B").slice(0, CREW),
+};
 
 type V3 = [number, number, number];
 
