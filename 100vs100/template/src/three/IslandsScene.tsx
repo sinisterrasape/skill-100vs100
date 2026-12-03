@@ -14,6 +14,9 @@ import { goalVoxels } from "./goal";
 import { GOAL } from "../story/config";
 import { Fireworks } from "./Fauna";
 import { VoxelSet } from "./voxels";
+import { shipVoxels } from "./ship";
+import { townVoxels } from "./town";
+import type { TownState } from "../sim";
 
 export { ISLAND_A, ISLAND_B };
 
@@ -91,6 +94,26 @@ const Ship = ({ ship }: { ship: MapShip }) => {
   );
 };
 
+const Town = ({ k, s, night }: { k: IslandKey; s: TownState; night: boolean }) => {
+  const key = JSON.stringify(s) + night;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const built = useMemo(() => townVoxels(k, s, night), [key, k]);
+  return (
+    <>
+      <VoxelSet voxels={built.v} />
+      {built.glow.length ? <VoxelSet voxels={built.glow} castShadow={false} emissive="#ffc04d" /> : null}
+    </>
+  );
+};
+
+// newcomers' boat: a finished ship sailing into the lagoon, rocking on the waves
+const ARRIVAL_VOX = shipVoxels(1, {});
+const ArrivalBoat = ({ x, z, t }: { x: number; z: number; t: number }) => (
+  <group position={[x, -0.35, z]} rotation={[0.03 * Math.sin(t * 2), -Math.PI / 2, 0]} scale={0.75}>
+    <VoxelSet voxels={ARRIVAL_VOX} />
+  </group>
+);
+
 export const IslandsScene = ({
   pose,
   storm,
@@ -103,6 +126,8 @@ export const IslandsScene = ({
   boarding,
   alive = { A: 1, B: 1 },
   finish,
+  town,
+  arrival,
 }: {
   pose: CamPose;
   storm: number;
@@ -115,6 +140,8 @@ export const IslandsScene = ({
   boarding?: { island: IslandKey; lf: number; shipX: number; shipZ: number };
   alive?: { A: number; B: number }; // share of islanders still alive (population goal)
   finish?: IslandKey; // fireworks over that island
+  town?: { A: TownState; B: TownState }; // GOAL.kind "town": each island's city this month
+  arrival?: { x: number; z: number }; // the yearly boat of newcomers sailing in
 }) => {
   const { width, height } = useVideoConfig();
   const frame = useCurrentFrame();
@@ -167,6 +194,9 @@ export const IslandsScene = ({
       {ships.map((s, i) => (
         <Ship key={i} ship={s} />
       ))}
+      {town ? <Town k="A" s={town.A} night={night > 0.5 || dusk > 0.6} /> : null}
+      {town ? <Town k="B" s={town.B} night={night > 0.5 || dusk > 0.6} /> : null}
+      {arrival ? <ArrivalBoat x={arrival.x} z={arrival.z} t={t} /> : null}
       <MapClouds t={t} storm={storm} dusk={dusk} night={night} />
       {boarding ? <Boarding {...boarding} t={t} /> : null}
       <MapPeople t={t} island="A" campPose={campPose.A} still={still} alive={alive.A} />

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { mulberry32 } from "../random";
-import { EXTRA_HAIR, EXTRA_SHIRTS, EXTRA_SKINS } from "../story/cast";
+import { CROWD_STYLE, EXTRA_HAIR, EXTRA_SHIRTS, EXTRA_SKINS } from "../story/cast";
 import type { IslandKey, Pose } from "../story/types";
 import { centerOf, groundAt, HEIGHTS } from "./islandsLayout";
 import { Kid } from "./Kid";
@@ -139,7 +139,8 @@ export const SEA_SPOTS: [number, number][] = (() => {
 // ---------- tiny islanders on the map ----------
 type Walker = { from: [number, number]; to: [number, number]; y: number; speed: number; ph: number; look: Parameters<typeof Kid>[0]["look"] };
 
-const lookFrom = (r: () => number) => ({
+const lookFrom = (r: () => number, k?: IslandKey) => ({
+  ...(k && r() < CROWD_STYLE[k].share ? CROWD_STYLE[k].look : {}),
   shirt: EXTRA_SHIRTS[Math.floor(r() * EXTRA_SHIRTS.length)],
   pants: "#3b4252",
   hair: EXTRA_HAIR[Math.floor(r() * EXTRA_HAIR.length)],
@@ -159,7 +160,7 @@ const buildWalkers = (k: IslandKey, n: number): Walker[] => {
     let len = 0;
     while (len < 6 && groundAt(k, x + dx * (len + 1), z + dz * (len + 1)) === h) len++;
     if (len < 3) continue;
-    out.push({ from: [x, z], to: [x + dx * len, z + dz * len], y: h, speed: 0.9 + r() * 0.6, ph: r() * 10, look: lookFrom(r) });
+    out.push({ from: [x, z], to: [x + dx * len, z + dz * len], y: h, speed: 0.9 + r() * 0.6, ph: r() * 10, look: lookFrom(r, k) });
   }
   return out;
 };
@@ -186,7 +187,7 @@ const CAMP = (k: IslandKey) => {
   spots.sort((a, b) => b.z - a.z);
   // the campfire takes the front-most spot; everyone faces it
   const fire = spots[0];
-  const people = spots.slice(1, 13).map((s, i) => ({ ...s, rot: Math.atan2(fire.x - s.x, fire.z - s.z), look: lookFrom(r), seed: i }));
+  const people = spots.slice(1, 13).map((s, i) => ({ ...s, rot: Math.atan2(fire.x - s.x, fire.z - s.z), look: lookFrom(r, k), seed: i }));
   return { fire, people };
 };
 const CAMPS = { A: CAMP("A"), B: CAMP("B") };

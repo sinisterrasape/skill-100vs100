@@ -23,6 +23,13 @@ export const CAST: Record<string, CharLook> = {
   dani: { name: "DANI", island: "B", shirt: "#ff8a65", pants: "#4a3b2a", hair: "#2a1a10", skin: "#d9a074" },
 };
 
+// Ropa de los figurantes de cada isla (cascos, batas…): share = parte que la lleva. Exp 005:
+// A: { look: { helmet: "#ffd23f", vest: "#ff7a1a" }, share: 0.7 }, B: { look: { coat: true }, share: 0.7 }
+export const CROWD_STYLE: Record<IslandKey, { look: Partial<KidLook>; share: number }> = {
+  A: { look: {}, share: 0 },
+  B: { look: {}, share: 0 },
+};
+
 export const EXTRA_SHIRTS = ["#9575cd", "#4db6ac", "#f06292", "#7986cb", "#a1887f", "#90a4ae", "#ffb74d", "#aed581"];
 export const EXTRA_SKINS = ["#e8b48a", "#d9a074", "#c98e63", "#f0c9a0", "#b97a4f"];
 export const EXTRA_HAIR = ["#1c1c1c", "#2a1a10", "#3b2414", "#6b3a1e"];

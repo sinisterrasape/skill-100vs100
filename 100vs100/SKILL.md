@@ -3,7 +3,7 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.2 · generador de formato
+# 100vs100 · v2.3 · generador de formato
 
 **Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
 - Estructura y ritmo de los beats.
@@ -62,6 +62,7 @@ ENCUESTA INICIAL — 100vs100
   | Levantar una estructura | `tower` | Torre |
   | Fundar una ciudad o civilización | `city` | 9 edificios que van apareciendo |
   | Sobrevivir o extinguirse primero | `population` | La gente que camina por la isla disminuye con la población |
+  | Ciudad que crece en habitantes | `town` | Casas, muelle, clínica, farolas… dibujadas según `townAt` (Exp 005) |
 
   Si el reto no encaja en ninguno, añade un tipo nuevo en `three/goal.ts`.
 - **Personajes (3):** no hay límite de número y la diversidad es total: cualquier género, altura (`height`),
@@ -96,8 +97,12 @@ ENCUESTA INICIAL — 100vs100
    «pantalón de campana», «bigote», «tote bag»…, el personaje lo lleva (`pattern`, `hood`, `flare`,
    `mustache`, `bag`… en `cast.ts`) y un `chips` lo nombra en ese beat.
 5. **Variedad de escenarios (lo pidió el usuario).** Usa toda la isla: además de playa, cabaña y fogata hay
-   selva, río, cueva, mirador, poblado, huerto, rocas, naufragio, escuela y cocina. Ninguna combinación
-   decorado + isla más de ~6 veces en 9 min. Si no basta, crea decorados nuevos.
+   selva, río, cueva, mirador, poblado, huerto, rocas, naufragio, escuela y cocina, y desde la v2.3
+   clínica, muelle, taller, calle, cantera y central eléctrica. Ninguna combinación decorado + isla más de
+   ~5 veces en 10 min (el Exp 005 usó 18 decorados). Cada plano lleva además su apoyo visual (chip,
+   panel, ficha o rótulo). Si no basta, crea decorados nuevos.
+7. **Toño, personaje fijo del canal.** Sale en cada vídeo con un cameo corto (gorra roja, gafas, bigote),
+   vestido del bando de cada isla.
 6. **Ética.** Es un experimento mental sobre hábitos y sistemas, no sobre el valor de las personas. Sin
    estereotipos dañinos sobre grupos reales, y con una moraleja justa con los dos bandos.
 
@@ -126,7 +131,11 @@ Antes de escribir, lee las guías:
 - `references/guia-produccion.md`: comandos, tiempos, problemas conocidos y verificación.
 
 Ejemplos:
-- `references/ejemplo-experimento-004/` (**el más completo y reciente**, remake de YouTube de 8:51 con 148 beats):
+- `references/ejemplo-experimento-005/` (**el más reciente**, Ingeniería vs Medicina, 10:57 y 162 beats):
+  meta `town` en meses, contador de enfermos en el HUD, 18 decorados, paneles nuevos (botones secretos,
+  marcador, barco de llegados, quiz, filtro, fusible), el mismo personaje en las dos islas con ropa de su
+  bando y el análisis de la referencia. Parte de él si el vídeo trata de dos carreras, oficios o ciudades.
+- `references/ejemplo-experimento-004/` (remake de YouTube de 8:51 con 148 beats):
   historia, `sim.ts` con contadores del HUD y modelo de 100 mundos, las 10 localizaciones y el análisis de
   la referencia. Si el nuevo vídeo se parece (dos generaciones, dos grupos de personas), parte de sus
   archivos de `story/` y `sim.ts`.
@@ -149,10 +158,11 @@ Lleva una lista de tareas visible. Hay dos pausas de aprobación.
    - Cada frase tiene su imagen literal (principio 3).
 4. **Short.** Escribe `short.ts`: unos 12 beats y unos 45 s. Llega hasta el momento de máxima tensión,
    no revela el desenlace y termina con la apuesta y la tarjeta «VÍDEO COMPLETO».
-5. **Comprobación.** Ejecuta `npx tsc --noEmit` y comprueba que `SWEEP_STATS` cuenta lo que dice el
-   guion: imprímelo con tsx.
-6. **Aprobación.** Presenta el guion, la tabla «frase → qué se ve», el resumen de la simulación y la
-   duración estimada. **Detente** hasta que el usuario apruebe.
+5. **Comprobación.** Ejecuta `npx tsc --noEmit`, `npx tsx scripts/check_guion.ts` y comprueba que
+   `SWEEP_STATS` cuenta lo que dice el guion (`npx tsx scripts/stats.ts`).
+6. **Aprobación.** Presenta el guion, la tabla «frase → qué se ve» (`npx tsx scripts/tabla_guion.ts`
+   escribe `guion_para_aprobar.md`; necesita `npm run preparar` para la duración real), el resumen de la
+   simulación y la duración. **Detente** hasta que el usuario apruebe.
 
 ### Fase 2 · Prueba en baja calidad (pausa 2)
 

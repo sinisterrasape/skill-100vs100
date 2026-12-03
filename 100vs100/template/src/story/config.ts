@@ -10,8 +10,10 @@ export const EXPERIMENT = "EXPERIMENTO 001";
 //   ship = a boat to sail home (enables `sail` beats) · tower = a tall structure · city = 9 buildings
 //   population = no structure, the metric is how many people are alive (walkers on the map follow it)
 // unit/max format the top bar and the chart (100 % for a build, 100 people for a population…).
-export type GoalKind = "ship" | "tower" | "city" | "population";
-export const GOAL: { kind: GoalKind; label: string; unit: string; max: number } = {
+//   town = a city that grows with its population (houses, dock, clinic, street lights… from townAt in sim.ts)
+// min (optional) = bottom of the bar and the chart (e.g. 100 when the population starts at 100).
+export type GoalKind = "ship" | "tower" | "city" | "population" | "town";
+export const GOAL: { kind: GoalKind; label: string; unit: string; max: number; min?: number } = {
   kind: "ship",
   label: "PROGRESO DEL BARCO",
   unit: "%",
@@ -23,6 +25,14 @@ export const fmtValue = (v: number, decimals = v < 10 && GOAL.unit === "%" ? 1 :
 
 // Language the master video is narrated in (voice for gen_voice.py). Any edge-tts voice works.
 export const MAIN_LANGUAGE = { code: "es", voice: "es-MX-JorgeNeural", rate: "+20%" };
+
+// Time unit of the `week` field of every beat. 52 = weeks (default) · 12 = months (Exp 005)
+export const WEEKS_PER_YEAR = 52;
+// Text of the time counter (top right). Exp 005: `AÑO ${...} · MES ${...}`
+export const timeLabel = (w: number) => `SEMANA ${Math.floor(w)}`;
+
+// Colour of each side (bars, tags, chart). A = left island, B = right island.
+export const TEAM_COLORS = { A: "#35d0e0", B: "#ff9a3c" };
 
 export const GROUPS = {
   A: { short: "PRIMEROS", island: "ISLA PRIMEROS", hundred: "100 PRIMEROS" },
@@ -52,6 +62,16 @@ export const LABELS = {
     schoolA: "PRIMEROS",
     schoolB: "ÚLTIMOS",
     workers: "SABEN CARPINTERÍA",
+    // Paneles añadidos en el Exp 005 (v2.3)
+    buttons: "BOTONES SECRETOS",
+    score: (year: number) => `MARCADOR · AÑO ${year}`,
+    arrivals: "BARCO DE RECIÉN LLEGADOS",
+    stay: "SE QUEDAN",
+    leave: "SE VAN",
+    filter: "FILTRO DE AGUA",
+    filterLayers: ["PIEDRA", "ARENA", "CARBÓN", "HERVIDO"],
+    fuse: "FUSIBLE",
+    quiz: "¿CUÁNTOS EVACUADOS?",
   },
 };
 

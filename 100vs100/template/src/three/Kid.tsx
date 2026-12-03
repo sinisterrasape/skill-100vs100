@@ -23,6 +23,13 @@ export type KidLook = {
   sidePart?: boolean; // 70s side parting
   collar?: string; // shirt collar colour
   mustache?: boolean;
+  // work clothes (Exp 005)
+  helmet?: string; // hard hat colour
+  cap?: string; // baseball cap colour
+  coat?: boolean; // long white lab coat with sleeves
+  stetho?: boolean; // stethoscope around the neck
+  vest?: string; // hi-vis work vest colour (with reflective stripes)
+  mask?: boolean; // surgical mask
 };
 
 const Box = ({ p, s, c, r }: { p: [number, number, number]; s: [number, number, number]; c: string; r?: number }) => (
@@ -352,11 +359,37 @@ export const Kid = ({
               <Box p={[-torsoW / 2 - 0.12, 0.08 * H, 0.05]} s={[0.12, 0.5, 0.48]} c={look.bag} />
             </>
           ) : null}
+          {look.vest ? (
+            <>
+              <Box p={[-torsoW * 0.27, 0.5 * H, 0]} s={[torsoW * 0.5, 0.82 * H, torsoD + 0.05]} c={look.vest} />
+              <Box p={[torsoW * 0.27, 0.5 * H, 0]} s={[torsoW * 0.5, 0.82 * H, torsoD + 0.05]} c={look.vest} />
+              {[0.32, 0.6].map((y) => <Box key={y} p={[0, y * H, 0]} s={[torsoW + 0.07, 0.07, torsoD + 0.07]} c="#e8e8e8" />)}
+              <Box p={[0, 0.55 * H, torsoD / 2 + 0.035]} s={[0.12, 0.75 * H, 0.02]} c={look.shirt} />
+            </>
+          ) : null}
+          {look.coat ? (
+            <>
+              <Box p={[-torsoW * 0.26, 0.28 * H, 0]} s={[torsoW * 0.52 + 0.04, 1.3 * H, torsoD + 0.06]} c="#f4f6f8" />
+              <Box p={[torsoW * 0.26, 0.28 * H, 0]} s={[torsoW * 0.52 + 0.04, 1.3 * H, torsoD + 0.06]} c="#f4f6f8" />
+              <Box p={[0, 0.62 * H, torsoD / 2 + 0.04]} s={[0.16, 0.62 * H, 0.02]} c={look.shirt} />
+              <Box p={[-0.2, 0.25 * H, torsoD / 2 + 0.05]} s={[0.18, 0.14, 0.02]} c="#d4d9de" />
+            </>
+          ) : null}
+          {look.stetho ? (
+            <>
+              <Box p={[-0.17, 0.72 * H, torsoD / 2 + 0.07]} s={[0.05, 0.4 * H, 0.04]} c="#2b2f36" />
+              <Box p={[0.17, 0.72 * H, torsoD / 2 + 0.07]} s={[0.05, 0.4 * H, 0.04]} c="#2b2f36" />
+              <Box p={[0, 0.93 * H, torsoD / 2 + 0.07]} s={[0.4, 0.05, 0.04]} c="#2b2f36" />
+              <Box p={[0.17, 0.48 * H, torsoD / 2 + 0.09]} s={[0.17, 0.17, 0.05]} c="#c8ced6" />
+            </>
+          ) : null}
           <group position={[-armX, 0.85 * H, 0]} rotation={[armL, 0, armLz]}>
             <Box p={[0, -0.4 * H, 0]} s={[0.28, 0.85 * H, 0.32]} c={skin} />
+            {look.coat ? <Box p={[0, -0.28 * H, 0]} s={[0.33, 0.62 * H, 0.37]} c="#f4f6f8" /> : null}
           </group>
           <group position={[armX, 0.85 * H, 0]} rotation={[armR, 0, armRz]}>
             <Box p={[0, -0.4 * H, 0]} s={[0.28, 0.85 * H, 0.32]} c={skin} />
+            {look.coat ? <Box p={[0, -0.28 * H, 0]} s={[0.33, 0.62 * H, 0.37]} c="#f4f6f8" /> : null}
             {held ? (
               <group position={[0, -0.85 * H, 0]}>
                 <HeldProp id={held} />
@@ -381,6 +414,20 @@ export const Kid = ({
                   <Box p={[0.1, 0.38, 0.43]} s={[0.55, 0.16, 0.06]} c={look.hair} r={-0.15} />
                 </>
               ) : null}
+              {look.helmet ? (
+                <>
+                  <Box p={[0, 0.58, 0]} s={[1.0, 0.34, 1.0]} c={look.helmet} />
+                  <Box p={[0, 0.43, 0.08]} s={[1.18, 0.07, 1.22]} c={look.helmet} />
+                  <Box p={[0, 0.78, 0]} s={[0.22, 0.08, 0.9]} c={mix(look.helmet, "#000000", 0.15)} />
+                </>
+              ) : null}
+              {look.cap ? (
+                <>
+                  <Box p={[0, 0.55, -0.02]} s={[0.96, 0.24, 0.96]} c={look.cap} />
+                  <Box p={[0, 0.46, 0.6]} s={[0.72, 0.06, 0.42]} c={look.cap} />
+                </>
+              ) : null}
+              {look.mask && pose !== "dead" ? <Box p={[0, -0.18, 0.45]} s={[0.62, 0.28, 0.03]} c="#9fd3ea" /> : null}
               {face ? (
                 <Face expr={e} t={t} ph={ph} talking={!lying && (pose === "talk" || pose === "deny" || pose === "point" || pose === "protest")} glasses={look.glasses} dead={pose === "dead"} />
               ) : (

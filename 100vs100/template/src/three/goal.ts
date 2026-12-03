@@ -40,6 +40,6 @@ export const goalVoxels = (progress: number, opts: { broken?: boolean; rotten?: 
   const s = opts.scale ?? 1;
   if (GOAL.kind === "tower") return tower(p, s * 0.6);
   if (GOAL.kind === "city") return city(p, s * 0.55);
-  if (GOAL.kind === "population") return [];
+  if (GOAL.kind === "population" || GOAL.kind === "town") return []; // town: drawn by three/town.ts
   return shipVoxels(p, opts);
 };

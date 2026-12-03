@@ -27,6 +27,16 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
   - La línea de tiempo se reconstruye siempre: `npm run timeline`.
   - Después de cambiar duraciones (texto o `hold`), vuelve a ejecutar timeline y audio.
 
+**Scripts de revisión (v2.3, con `npx tsx`):**
+- `scripts/stats.ts`: imprime `SWEEP_STATS`. Para afinar el modelo, mira `references/ejemplo-experimento-005/diag.ts`
+  (media y desviación de cada variante del barrido).
+- `scripts/check_guion.ts`: meses siempre crecientes, palabras y duración estimada, repeticiones de
+  decorado + isla.
+- `scripts/tabla_guion.ts`: escribe `guion_para_aprobar.md` (lo que se presenta en la pausa 1).
+- `scripts/frames.ts <beats…>`: da el fotograma central de cada beat para `npm run stills`.
+- `npm run stills` acepta `SCALE=0.5` para revisar rápido; junta los JPG en hojas con ffmpeg
+  (`hstack`/`vstack`): en este equipo no hay PIL.
+
 ## Orden de las dependencias
 
 - **Duración de cada beat:** sale de su voz (`public/audio/voz.json`). Por eso, después de tocar el guion,
@@ -49,6 +59,9 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
   En el Exp 004 hubo que condensar 17 frases (hindi llegaba a x1.41; árabe y japonés a x1.28).
 - Idiomas que más se alargan respecto al español: hindi, árabe, japonés, ruso. Escribe ya cortas las frases
   de huecos de menos de 2 s.
+
+- Revisa la ortografía y la concordancia de los números escritos con `num()` **antes** de `npm run master`:
+  corregir una frase después obliga a regenerar voz, línea de tiempo, audio y el render completo.
 
 ## Problemas conocidos y su solución
 

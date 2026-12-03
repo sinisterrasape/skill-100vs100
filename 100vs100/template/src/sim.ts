@@ -24,14 +24,13 @@ const KEYS: Record<IslandId, [number, number][]> = {
 
 export const MAX_WEEK = 420;
 
-// Contadores vivos del HUD junto a cada barra (p. ej. niños nacidos, gente mirando el móvil muerto).
-// Activa un contador poniendo la isla en HUD_STATS y escribiendo su curva en STATS (semana, valor).
-// Ejemplo completo en references/ejemplo-experimento-004/sim.ts.
-export const HUD_STATS: { kids: IslandId[]; phone: IslandId[] } = { kids: [], phone: [] };
-const STATS: Record<"kids" | "phone", Record<IslandId, [number, number][]>> = {
-  kids: { A: [[0, 0]], B: [[0, 0]] },
-  phone: { A: [[0, 0]], B: [[0, 0]] },
-};
+// Contadores vivos del HUD junto a cada barra (niños nacidos, móviles sin batería, enfermos…).
+// Cada contador: key (su curva en STATS), icon, islas donde se ve, hideZero (solo si > 0), alert (en rojo).
+// Ejemplo: { key: "fever", icon: "fever", islands: ["A", "B"], hideZero: true, alert: true }
+// (references/ejemplo-experimento-005/sim.ts). Las curvas son (semana, valor).
+export type HudStat = { key: string; icon: "fever" | "baby" | "phone" | "bulb" | "house"; islands: IslandId[]; hideZero?: boolean; alert?: boolean };
+export const HUD_STATS: HudStat[] = [];
+const STATS: Record<string, Record<IslandId, [number, number][]>> = {};
 const interpStat = (k: [number, number][], week: number) => {
   if (week <= k[0][0]) return k[0][1];
   for (let i = 1; i < k.length; i++) {
@@ -43,7 +42,18 @@ const interpStat = (k: [number, number][], week: number) => {
   }
   return k[k.length - 1][1];
 };
-export const statAt = (kind: "kids" | "phone", id: IslandId, week: number) => Math.round(interpStat(STATS[kind][id], week));
+export const statAt = (key: string, id: IslandId, week: number) => Math.round(interpStat(STATS[key]?.[id] ?? [[0, 0]], week));
+
+// Solo con GOAL.kind = "town": cómo se ve cada ciudad en el mapa (three/town.ts la dibuja).
+// Versión completa (muelle, clínica, farolas, tormenta…) en references/ejemplo-experimento-005/sim.ts.
+export type TownState = {
+  houses: number; stone: number; ruined: number; dock: boolean; clinic: boolean; lights: boolean;
+  turbine: boolean; antenna: boolean; filter: boolean; dirty: boolean; sick: number;
+};
+export const townAt = (id: IslandId, week: number): TownState => ({
+  houses: Math.max(4, Math.round(progressAt(id, week) / 9)), stone: 0, ruined: 0, dock: false, clinic: false,
+  lights: false, turbine: false, antenna: false, filter: false, dirty: false, sick: 0,
+});
 
 export const progressAt = (id: IslandId, week: number) => {
   const k = KEYS[id];

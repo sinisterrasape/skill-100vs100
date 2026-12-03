@@ -6,7 +6,9 @@ export type Weather = "sun" | "dusk" | "storm" | "night";
 // build = the goal under construction (ship, tower, city… see GOAL in config.ts) · field = open ground for any action
 export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist" | "ship" | "cliff" | "build" | "field"
   // more corners of the island
-  | "jungle" | "river" | "cave" | "lookout" | "village" | "garden" | "rocks" | "wreck" | "classroom" | "kitchen";
+  | "jungle" | "river" | "cave" | "lookout" | "village" | "garden" | "rocks" | "wreck" | "classroom" | "kitchen"
+  // town sets (Exp 005): clinic, pier, workshop, town street, stone quarry, water-wheel power plant
+  | "clinic" | "dock" | "workshop" | "street" | "quarry" | "powerhouse";
 export type TimeOfDay = "day" | "dusk" | "night";
 export type Pose =
   | "stand" | "talk" | "point" | "carry" | "lie" | "sit" | "work" | "shake" | "climb" | "cheer" | "hold" | "walk" | "deny"
@@ -15,11 +17,15 @@ export type Pose =
 // objects a character holds in the right hand (see three/props.tsx)
 export type PropId =
   | "coconut" | "spear" | "axe" | "hammer" | "fish" | "torch" | "sign" | "book" | "rod" | "basket" | "log"
-  | "stone" | "bowl" | "shovel" | "flag" | "saw" | "plank" | "baby" | "bottle" | "seed" | "phone" | "charger";
+  | "stone" | "bowl" | "shovel" | "flag" | "saw" | "plank" | "baby" | "bottle" | "seed" | "phone" | "charger"
+  | "mug" | "rope" | "flask" | "wrench" | "cable" | "stetho" | "thermo" | "clipboard" | "pot";
 // objects placed on the ground of a close-up set (see three/props.tsx)
 export type SceneObjId =
   | "grave" | "tent" | "crate" | "fishpile" | "cocopile" | "woodpile" | "rockpile" | "campfire" | "well" | "crop"
-  | "banner" | "cradle" | "bed" | "table" | "tower" | "house" | "wall" | "flagpole" | "barrel" | "boat" | "phone" | "palm";
+  | "banner" | "cradle" | "bed" | "table" | "tower" | "house" | "wall" | "flagpole" | "barrel" | "boat" | "phone" | "palm"
+  // Exp 005
+  | "lamp" | "lampOff" | "pole" | "poleDown" | "stove" | "latrine" | "antenna" | "filter" | "fusebox" | "rubble"
+  | "stonehouse" | "woodhut" | "herbs" | "jars" | "coffeepot" | "blocks" | "stakes" | "pipe" | "generator" | "sickbed" | "alarm" | "crossflag";
 export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
 // any key of CAST in cast.ts (as many named characters as the story needs)
 export type CharId = string;
@@ -32,7 +38,8 @@ export type CastRef = { id: CharId; pose?: Pose; tag?: string; expr?: Expr; prop
 
 // campPose: what the crowd gathered at the camp of the island in view is doing
 // finish = fireworks over that island's finished goal (tower, city…); sail = only when the goal is a ship
-export type MapScene = { kind: "map"; view: View; weather?: Weather; sail?: IslandKey[]; campPose?: Pose; finish?: IslandKey };
+// arrive = the yearly boat of newcomers sails into that island's lagoon
+export type MapScene = { kind: "map"; view: View; weather?: Weather; sail?: IslandKey[]; campPose?: Pose; finish?: IslandKey; arrive?: IslandKey[] };
 export type SetScene = {
   kind: "set";
   set: SetId;
@@ -44,6 +51,10 @@ export type SetScene = {
   rotten?: boolean; // ship set: highlight the rotten rudder
   broken?: boolean; // ship set: cracked hull
   props?: SceneProp[]; // objects on the ground: graves, piles, tents, banners…
+  dirty?: boolean; // river/powerhouse/dock: green, murky water
+  ruined?: boolean; // street: houses knocked down by the storm
+  lit?: boolean; // street/dock/powerhouse/clinic: street lights on
+  stone?: boolean; // street/village: stone houses (default: stone on A, wood on B)
 };
 export type CardScene = { kind: "card"; title: string; sub?: string; tone?: "dark" | "red" | "gold" };
 export type ChartScene = { kind: "chart" };
@@ -64,7 +75,11 @@ export type Chip = { icon: IconName; text: string; color?: LabelColor };
 export type Ficha = { id: CharId; line1: string; line2?: string };
 
 // Animated pictogram that acts out what the narrator says
-export type FxKind = "dinner" | "fish3" | "raft" | "tide" | "fishLost" | "deadPhone" | "babyNames" | "school" | "workers";
+// Exp 005: buttons (secret buttons; names = labels, count = [pressed before, pressed after]) · score (year scoreboard from sim)
+//   arrivals (count = [stay, leave]) · counter (fxTitle + fxIcon + count [from, to]) · bars (fxTitle, names [A, B], count [a, b])
+//   filter (water filter layers) · fuse (smoking fuse, then light) · quiz (fxTitle, names = options, count = [answer index] or none)
+export type FxKind = "dinner" | "fish3" | "raft" | "tide" | "fishLost" | "deadPhone" | "babyNames" | "school" | "workers"
+  | "buttons" | "score" | "arrivals" | "counter" | "bars" | "filter" | "fuse" | "quiz";
 // Effect drawn on a character in a close-up
 export type Mark = { id: CharId; kind: "injury" | "tremble" | "dizzy" | "angry" };
 
@@ -84,6 +99,8 @@ export type Beat = {
   // babyNames: names that pop up in cradles · workers: [from, to] counter
   names?: string[];
   fxSide?: "A" | "B";
-  count?: [number, number];
+  count?: [number, number] | [number];
+  fxTitle?: string;
+  fxIcon?: IconName;
   mark?: Mark;
 };

@@ -1,17 +1,17 @@
 import { Interactive, interpolate, useCurrentFrame } from "remotion";
-import { EXPERIMENT, fmtValue, GOAL, GROUPS, LABELS } from "../story/config";
+import { EXPERIMENT, fmtValue, GOAL, GROUPS, LABELS, timeLabel } from "../story/config";
 import { progressAt, statAt, HUD_STATS } from "../sim";
-import { Icon } from "./Icons";
+import { Icon, type IconName } from "./Icons";
 import { BODY_FONT, COLORS, TITLE_FONT } from "./fonts";
 import { useTall } from "./layout";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 // One side of the competitive progress bar
-type Extra = { icon: "baby" | "phone"; value: number };
+type Extra = { icon: IconName; value: number; alert?: boolean };
 const Pill = ({ e, color }: { e: Extra; color: string }) => (
-  <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "2px 10px 2px 6px", borderRadius: 10, background: "rgba(255,255,255,0.1)", border: `2px solid ${e.icon === "phone" ? "#ff6b6b" : color}88` }}>
-    <Icon name={e.icon} size={24} color={e.icon === "phone" ? "#ff8a8a" : color} />
+  <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "2px 10px 2px 6px", borderRadius: 10, background: "rgba(255,255,255,0.1)", border: `2px solid ${e.alert ? "#ff6b6b" : color}88` }}>
+    <Icon name={e.icon} size={24} color={e.alert ? "#ff8a8a" : color} />
     <span style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 24, minWidth: 30 }}>{e.value}</span>
   </div>
 );
@@ -25,7 +25,7 @@ const Race = ({ label, value, color, flip, extras = [] }: { label: string; value
           top: 0,
           bottom: 0,
           [flip ? "right" : "left"]: 0,
-          width: `${Math.max(0, Math.min(100, (value / GOAL.max) * 100))}%`,
+          width: `${Math.max(0, Math.min(100, ((value - (GOAL.min ?? 0)) / (GOAL.max - (GOAL.min ?? 0))) * 100))}%`,
           borderRadius: 13,
           background: `linear-gradient(${flip ? 270 : 90}deg, ${color}aa, ${color})`,
           boxShadow: `0 0 14px ${color}`,
@@ -47,8 +47,12 @@ const Race = ({ label, value, color, flip, extras = [] }: { label: string; value
 // Small live counters next to each island's bar (children born, people still checking a dead phone)
 const extrasFor = (id: "A" | "B", week: number): Extra[] => {
   const out: Extra[] = [];
-  if (HUD_STATS.phone.includes(id) && statAt("phone", id, week) > 0) out.push({ icon: "phone", value: statAt("phone", id, week) });
-  if (HUD_STATS.kids.includes(id)) out.push({ icon: "baby", value: statAt("kids", id, week) });
+  for (const s of HUD_STATS) {
+    if (!s.islands.includes(id)) continue;
+    const v = statAt(s.key, id, week);
+    if (s.hideZero && v <= 0) continue;
+    out.push({ icon: s.icon, value: v, alert: s.alert });
+  }
   return out;
 };
 
@@ -125,7 +129,7 @@ export const TopBar = ({ week, highlight }: { week: number; highlight: number })
           textAlign: "center",
         }}
       >
-        SEMANA {Math.floor(week)}
+        {timeLabel(week)}
       </Interactive.Div>
     </>
   );

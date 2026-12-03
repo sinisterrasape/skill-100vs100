@@ -1,5 +1,7 @@
 import { Easing, Interactive, interpolate, useCurrentFrame } from "remotion";
-import { LABELS } from "../story/config";
+import { GROUPS, LABELS, WEEKS_PER_YEAR } from "../story/config";
+import { progressAt } from "../sim";
+import { Icon, type IconName } from "./Icons";
 import type { FxKind, Mark } from "../story/types";
 import { COLORS, TITLE_FONT } from "./fonts";
 import { useTall } from "./layout";
@@ -298,12 +300,241 @@ const Workers = ({ count, color }: { count: [number, number]; color: string }) =
   );
 };
 
-export const FxPanel = ({ kind, names, side, count }: { kind: FxKind; names?: string[]; side?: "A" | "B"; count?: [number, number] }) => {
+// ---------------------------------------------------------------------------
+// Exp 005 (v2.3) panels
+// ---------------------------------------------------------------------------
+const Person = ({ x, y, color, s = 1 }: { x: number; y: number; color: string; s?: number }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <circle cx={0} cy={-10} r={7} fill={color} />
+    <path d="M-10 12c0-8 4-13 10-13s10 5 10 13z" fill={color} />
+  </g>
+);
+
+// Secret buttons: names = labels ("?" hides it), count = [pressed before, pressed after this beat]
+const Buttons = ({ names, count }: { names: string[]; count: [number, number] }) => {
+  const f = useCurrentFrame();
+  const n = names.length;
+  const [before, after] = count;
+  const gap = 360 / n;
+  const clickAt = (i: number) => 18 + (i - before) * 22;
+  // cursor travels to each button being pressed now
+  const target = Math.min(after - 1, Math.max(before, before + Math.floor((f - 4) / 22)));
+  const cx = -180 + gap * (target + 0.5);
+  const showCursor = after > before && f < clickAt(after - 1) + 16;
+  return (
+    <Panel title={LABELS.fx.buttons} color={COLORS.red}>
+      {names.map((label, i) => {
+        const pressing = i >= before && i < after;
+        const down = i < before || (pressing && f >= clickAt(i));
+        const press = pressing ? interpolate(f, [clickAt(i), clickAt(i) + 3, clickAt(i) + 8], [0, 1, 0.6], clamp) : down ? 0.6 : 0;
+        const x = -180 + gap * (i + 0.5);
+        const flash = pressing ? interpolate(f, [clickAt(i), clickAt(i) + 2, clickAt(i) + 14], [0, 1, 0], clamp) : 0;
+        return (
+          <g key={i} transform={`translate(${x} 0)`}>
+            <circle cx={0} cy={0} r={70 * flash + 1} fill={COLORS.red} opacity={0.35 * flash} />
+            <rect x={-48} y={6} width={96} height={30} rx={6} fill="#3d4450" />
+            <ellipse cx={0} cy={6 + press * 10} rx={38} ry={14} fill={down ? "#8a1c1c" : COLORS.red} />
+            <rect x={-38} y={-14 + press * 10} width={76} height={20} fill={down ? "#8a1c1c" : COLORS.red} />
+            <ellipse cx={0} cy={-14 + press * 10} rx={38} ry={14} fill={down ? "#b02a2a" : "#ff6b6b"} />
+            <text y={80} fill={down ? COLORS.red : "white"} fontFamily={TITLE_FONT} fontSize={n > 2 ? 24 : 30} textAnchor="middle">
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      {showCursor ? (
+        <g transform={`translate(${interpolate(f, [0, 14], [190, cx], { ...clamp, easing: Easing.out(Easing.cubic) }) + 10} ${-6 + (f % 22 > 14 ? 6 : 0)})`}>
+          <path d="M0 0v34l9-8 7 15 6-3-7-14h12z" fill="white" stroke="#111" strokeWidth={3} />
+        </g>
+      ) : null}
+    </Panel>
+  );
+};
+
+// Year-end scoreboard, read from sim.ts at this beat's month (counts up from the month before)
+const Score = ({ week }: { week: number }) => {
+  const f = useCurrentFrame();
+  const k = interpolate(f, [6, 40], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const val = (id: "A" | "B") => Math.round(progressAt(id, week - 1) + (progressAt(id, week) - progressAt(id, week - 1)) * k);
+  const a = val("A");
+  const b = val("B");
+  const lead = a === b ? COLORS.yellow : a > b ? COLORS.primeros : COLORS.ultimos;
+  const col = (id: "A" | "B", v: number, x: number) => (
+    <g transform={`translate(${x} 0) scale(${pop(f, id === "A" ? 2 : 8)})`}>
+      <text y={-50} fill={id === "A" ? COLORS.primeros : COLORS.ultimos} fontFamily={TITLE_FONT} fontSize={28} textAnchor="middle">{GROUPS[id].short}</text>
+      <text y={30} fill="white" fontFamily={TITLE_FONT} fontSize={86} textAnchor="middle">{v}</text>
+    </g>
+  );
+  return (
+    <Panel title={LABELS.fx.score(Math.round(week / WEEKS_PER_YEAR))} color={lead}>
+      {col("A", a, -100)}
+      {col("B", b, 100)}
+      <text y={10} fill="rgba(255,255,255,0.5)" fontFamily={TITLE_FONT} fontSize={40} textAnchor="middle">–</text>
+      <text y={92} fill={lead} fontFamily={TITLE_FONT} fontSize={30} textAnchor="middle" opacity={interpolate(f, [36, 44], [0, 1], clamp)}>
+        {a === b ? "EMPATE" : `+${Math.abs(a - b)} ${GROUPS[a > b ? "A" : "B"].short}`}
+      </text>
+    </Panel>
+  );
+};
+
+// Boat of newcomers: count = [stay, leave]
+const Arrivals = ({ count, color }: { count: [number, number]; color: string }) => {
+  const f = useCurrentFrame();
+  const [stay, leave] = count;
+  const boatX = interpolate(f, [0, 18], [-260, -110], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const shown = Math.round(interpolate(f, [20, 55], [0, stay], clamp));
+  const gone = Math.round(interpolate(f, [30, 60], [0, leave], clamp));
+  return (
+    <Panel title={LABELS.fx.arrivals} color={color}>
+      <g transform={`translate(${boatX} 20)`}>
+        <path d="M-70 0h140l-24 36h-92z" fill="#8a5a33" />
+        <rect x={-4} y={-80} width={8} height={80} fill="#5c3a20" />
+        <path d="M4 -76l50 56H4z" fill="#f2ead8" />
+        {[-45, -22].map((x) => (
+          <Person key={x} x={x} y={-6} color="white" s={0.9} />
+        ))}
+      </g>
+      {Array.from({ length: Math.min(12, Math.ceil(stay / 3)) }, (_, i) => (
+        <Person key={i} x={-20 + (i % 6) * 30} y={-40 + Math.floor(i / 6) * 42} color={color} s={0.85 * pop(f, 20 + i * 2)} />
+      ))}
+      <text x={60} y={60} fill={color} fontFamily={TITLE_FONT} fontSize={36} textAnchor="middle">+{shown} {LABELS.fx.stay}</text>
+      {leave > 0 ? (
+        <text x={60} y={98} fill={COLORS.red} fontFamily={TITLE_FONT} fontSize={30} textAnchor="middle" opacity={interpolate(f, [30, 36], [0, 1], clamp)}>
+          −{gone} {LABELS.fx.leave}
+        </text>
+      ) : null}
+    </Panel>
+  );
+};
+
+// Generic big counter: icon + number counting [from, to] + a row of little people
+const Counter = ({ title, icon, count, color }: { title: string; icon: IconName; count: [number, number]; color: string }) => {
+  const f = useCurrentFrame();
+  const v = Math.round(interpolate(f, [8, 50], count, { ...clamp, easing: Easing.out(Easing.quad) }));
+  const per = Math.max(1, Math.ceil(Math.max(count[0], count[1]) / 30));
+  const dots = Math.round(v / per);
+  return (
+    <Panel title={title} color={color}>
+      <foreignObject x={-190} y={-100} width={110} height={110}>
+        <div style={{ transform: `scale(${pop(f, 0)})` }}>
+          <Icon name={icon} size={104} color={color} />
+        </div>
+      </foreignObject>
+      <text x={70} y={-12} fill="white" fontFamily={TITLE_FONT} fontSize={96} textAnchor="middle">{v}</text>
+      {Array.from({ length: Math.min(30, Math.max(dots, 0)) }, (_, i) => (
+        <Person key={i} x={-175 + (i % 15) * 25} y={50 + Math.floor(i / 15) * 38} color={color} s={0.7} />
+      ))}
+    </Panel>
+  );
+};
+
+// Two bars A vs B: names = [label A, label B, unit?], count = [a, b]
+const Bars = ({ title, names, count }: { title: string; names: string[]; count: [number, number] }) => {
+  const f = useCurrentFrame();
+  const max = Math.max(count[0], count[1], 1);
+  const bar = (i: number) => {
+    const target = count[i];
+    const w = interpolate(f, [8 + i * 6, 40 + i * 6], [0, target], { ...clamp, easing: Easing.out(Easing.cubic) });
+    const color = i ? COLORS.ultimos : COLORS.primeros;
+    return (
+      <g key={i} transform={`translate(-180 ${-50 + i * 85})`}>
+        <text x={0} y={-12} fill={color} fontFamily={TITLE_FONT} fontSize={28}>{names[i]}</text>
+        <rect x={0} y={0} width={270} height={34} rx={17} fill="rgba(255,255,255,0.12)" />
+        <rect x={0} y={0} width={(270 * w) / max} height={34} rx={17} fill={color} />
+        <text x={282} y={29} fill="white" fontFamily={TITLE_FONT} fontSize={32}>
+          {Number.isInteger(target) ? Math.round(w) : w.toFixed(1)}{names[2] ? ` ${names[2]}` : ""}
+        </text>
+      </g>
+    );
+  };
+  return <Panel title={title} color={COLORS.yellow}>{[bar(0), bar(1)]}</Panel>;
+};
+
+// Water filter: dirty drops fall through stone, sand, charcoal and the boiler and come out clean
+const Filter = () => {
+  const f = useCurrentFrame();
+  const layers = ["#8b8f94", "#e9d39a", "#2b2b2b", "#b5532f"];
+  return (
+    <Panel title={LABELS.fx.filter} color="#4aa3df">
+      {layers.map((c, i) => (
+        <g key={i} opacity={pop(f, i * 5)}>
+          <rect x={-150} y={-90 + i * 40} width={150} height={38} fill={c} />
+          <text x={20} y={-62 + i * 40} fill="white" fontFamily={TITLE_FONT} fontSize={24}>{LABELS.fx.filterLayers[i]}</text>
+        </g>
+      ))}
+      <rect x={-152} y={-92} width={154} height={164} fill="none" stroke="#5f666e" strokeWidth={5} />
+      {Array.from({ length: 6 }, (_, i) => {
+        const y = ((f * 3 + i * 32) % 200) - 100;
+        const clean = y > 70;
+        return <path key={i} transform={`translate(${-110 + (i % 3) * 35} ${y})`} d="M0 -10c5 7 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7 8-14z" fill={y < -90 ? "#6b8e23" : clean ? "#4aa3df" : "rgba(255,255,255,0.35)"} />;
+      })}
+      <text x={-75} y={100} fill="#4aa3df" fontFamily={TITLE_FONT} fontSize={22} textAnchor="middle" opacity={interpolate(f, [30, 40], [0, 1], clamp)}>AGUA LIMPIA</text>
+    </Panel>
+  );
+};
+
+// Fuse box: smokes twice, then the bulb lights up
+const Fuse = () => {
+  const f = useCurrentFrame();
+  const puff = (at: number) => interpolate(f, [at, at + 6, at + 22], [0, 1, 0], clamp);
+  const on = interpolate(f, [62, 68], [0, 1], clamp);
+  return (
+    <Panel title={LABELS.fx.fuse} color={COLORS.yellow}>
+      <rect x={-170} y={-60} width={120} height={140} rx={8} fill="#9aa0a6" />
+      <rect x={-140} y={-30} width={60} height={80} fill="#3d4450" />
+      {[10, 36].map((at, i) => (
+        <g key={i} opacity={puff(at)}>
+          <circle cx={-110} cy={-80 - (f - at) * 1.5} r={26} fill="#666" />
+          <circle cx={-90} cy={-100 - (f - at) * 1.5} r={20} fill="#888" />
+          <path d="M-115 -20l10 15-8 2 10 15" stroke={COLORS.yellow} strokeWidth={5} fill="none" />
+        </g>
+      ))}
+      <text x={-110} y={110} fill={COLORS.red} fontFamily={TITLE_FONT} fontSize={30} textAnchor="middle" opacity={interpolate(f, [36, 42], [0, 1], clamp)}>×2</text>
+      <g transform="translate(90 -10)">
+        {on > 0 ? Array.from({ length: 8 }, (_, i) => <line key={i} x1={0} y1={0} x2={Math.cos((i * Math.PI) / 4) * 90} y2={Math.sin((i * Math.PI) / 4) * 90} stroke={COLORS.yellow} strokeWidth={6} opacity={on * 0.7} />) : null}
+        <circle cx={0} cy={0} r={46} fill={on > 0 ? "#ffe08a" : "#6d7176"} />
+        <rect x={-20} y={44} width={40} height={30} fill="#9aa0a6" />
+      </g>
+    </Panel>
+  );
+};
+
+// Quiz: names = options, count = [index of the answer] to reveal it
+const Quiz = ({ title, names, answer }: { title: string; names: string[]; answer?: number }) => {
+  const f = useCurrentFrame();
+  const gap = 380 / names.length;
+  const reveal = answer !== undefined ? interpolate(f, [24, 32], [0, 1], clamp) : 0;
+  return (
+    <Panel title={title} color={COLORS.yellow}>
+      {names.map((o, i) => {
+        const x = -190 + gap * (i + 0.5);
+        const right = answer === i;
+        return (
+          <g key={i} transform={`translate(${x} 0) scale(${pop(f, i * 5) * (right ? 1 + 0.25 * reveal : 1)})`} opacity={answer !== undefined && !right ? 1 - 0.65 * reveal : 1}>
+            <rect x={-52} y={-52} width={104} height={104} rx={14} fill={right && reveal > 0 ? "#2bb673" : "rgba(255,255,255,0.12)"} stroke={COLORS.yellow} strokeWidth={4} />
+            <text y={22} fill="white" fontFamily={TITLE_FONT} fontSize={64} textAnchor="middle">{o}</text>
+          </g>
+        );
+      })}
+    </Panel>
+  );
+};
+
+export const FxPanel = ({ kind, names, side, count, title, icon, week = 0 }: { kind: FxKind; names?: string[]; side?: "A" | "B"; count?: [number, number] | [number]; title?: string; icon?: IconName; week?: number }) => {
   const color = side === "B" ? COLORS.ultimos : COLORS.primeros;
+  const c2 = (count?.length === 2 ? count : undefined) as [number, number] | undefined;
+  if (kind === "buttons") return <Buttons names={names ?? ["?", "?"]} count={c2 ?? [0, 0]} />;
+  if (kind === "score") return <Score week={week} />;
+  if (kind === "arrivals") return <Arrivals count={c2 ?? [0, 0]} color={color} />;
+  if (kind === "counter") return <Counter title={title ?? ""} icon={icon ?? "people"} count={c2 ?? [0, count?.[0] ?? 0]} color={side ? color : COLORS.red} />;
+  if (kind === "bars") return <Bars title={title ?? ""} names={names ?? [GROUPS.A.short, GROUPS.B.short]} count={c2 ?? [0, 0]} />;
+  if (kind === "filter") return <Filter />;
+  if (kind === "fuse") return <Fuse />;
+  if (kind === "quiz") return <Quiz title={title ?? LABELS.fx.quiz} names={names ?? []} answer={count?.[0]} />;
   if (kind === "deadPhone") return <DeadPhone />;
   if (kind === "babyNames") return <BabyNames names={names ?? []} color={color} />;
   if (kind === "school") return <School />;
-  if (kind === "workers") return <Workers count={count ?? [0, 100]} color={color} />;
+  if (kind === "workers") return <Workers count={c2 ?? [0, 100]} color={color} />;
   if (kind === "dinner") return <Dinner />;
   if (kind === "fish3") return <Fish3 />;
   if (kind === "raft") return <Raft />;

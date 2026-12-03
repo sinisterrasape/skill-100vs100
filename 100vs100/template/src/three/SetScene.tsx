@@ -4,14 +4,14 @@ import { useLayoutEffect, useMemo } from "react";
 import { useVideoConfig } from "remotion";
 import * as THREE from "three";
 import { mulberry32 } from "../random";
-import { CAST, EXTRA_HAIR, EXTRA_SHIRTS, EXTRA_SKINS } from "../story/cast";
+import { CAST, CROWD_STYLE, EXTRA_HAIR, EXTRA_SHIRTS, EXTRA_SKINS } from "../story/cast";
 import type { CastRef, SetScene as SetSpec, TimeOfDay } from "../story/types";
 import { type CamPose, lensed, orbitPose } from "./camera";
 import { Birds, Fish } from "./Fauna";
 import { SetSky } from "./Sky";
 import { Kid } from "./Kid";
 import { goalVoxels } from "./goal";
-import { SceneObject } from "./props";
+import { SceneObject, SCENE_EXTRA } from "./props";
 import { GOAL } from "../story/config";
 import { shipVoxels } from "./ship";
 import type { Voxel } from "./voxels";
@@ -48,7 +48,7 @@ const basePose = (spec: SetSpec): CamPose => {
         ? { pos: [0, 3.4, 10.5], target: [0, 2.3, -1.5], fov: 40 }
         : spec.set === "cliff" || spec.set === "lookout"
           ? { pos: [side + 4, 4.5, 10], target: [1, 2.2, -1], fov: 42 }
-          : spec.set === "jungle" || spec.set === "river"
+          : spec.set === "jungle" || spec.set === "river" || spec.set === "powerhouse" || spec.set === "street"
             ? { pos: [0, 3.6, 11], target: [0, 1.8, -1], fov: 44 }
           : { pos: [0, 4.4, 11.5], target: [0, 1.5, 0], fov: 40 };
   // big groups: step back so nobody is cut at the edges
@@ -141,20 +141,33 @@ const buildSet = (spec: SetSpec) => {
   const emissive: Voxel[] = [];
   const time = spec.time ?? "day";
   const S = spec.set;
-  const grassy = ["meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom"].includes(S);
+  const grassy = ["meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom", "clinic", "workshop", "street", "powerhouse"].includes(S);
   const rocky = S === "cliff" || S === "cave" || S === "rocks";
   const jungle = S === "jungle";
   // ground
   for (let x = -16; x <= 16; x++)
     for (let z = -14; z <= 8; z++) {
       if ((S === "beach" || S === "wreck" || S === "kitchen") && z < -5) continue; // sea starts here
+      if (S === "dock" && z < -1) continue; // the pier goes out over the sea
+      if ((S === "river" || S === "powerhouse") && z <= -2 && z >= -4) {
+        v.push({ x, y: -0.75, z, color: spec.dirty ? (r() > 0.5 ? "#6b8e23" : "#5e7d22") : r() > 0.5 ? "#3d9be0" : "#358fd4" }); // stream
+        continue;
+      }
       if ((S === "cliff" || S === "rocks") && z < -4) continue;
       if (S === "lookout" && z < -3) continue; // the hilltop ends in a drop
       if (S === "river" && z <= -2 && z >= -4) {
         v.push({ x, y: -0.75, z, color: r() > 0.5 ? "#3d9be0" : "#358fd4" }); // stream
         continue;
       }
-      const c = rocky
+      const c = S === "clinic" && Math.abs(x) <= 8 && z >= -9 && z <= 3
+        ? (x + z) % 2 ? "#e6e9ec" : "#d5dadf" // tiled floor
+        : S === "workshop" && Math.abs(x) <= 7 && z >= -10 && z <= -1
+          ? r() > 0.5 ? "#b9a27a" : "#ad9670" // packed earth under the shed
+          : S === "street" && Math.abs(x) < 2.2
+            ? (spec.stone ?? spec.island === "A") ? ((x + z) % 2 ? "#9aa0a6" : "#8b8f94") : "#c8a574" // cobbles or dirt road
+            : S === "quarry"
+              ? r() > 0.5 ? "#a7abb0" : "#9aa0a6"
+              : rocky
         ? r() > 0.5 ? "#8b8f94" : "#7d8186"
         : jungle
           ? r() > 0.5 ? "#3f7f2c" : "#467a2a"
@@ -229,9 +242,13 @@ const buildSet = (spec: SetSpec) => {
   }
   if (S === "river") {
     // waterfall at the back, rocks along the banks, stepping stones
-    for (let y = 0; y < 7; y++) v.push({ x: 0, y: y + 0.2, z: -11, sx: 4, sy: 1, sz: 0.6, color: y % 2 ? "#7ec8f5" : "#a9dcff" });
-    v.push({ x: 0, y: -0.6, z: -8, sx: 6, sy: 0.3, sz: 5, color: "#3d9be0" });
-    for (let z = -10; z <= -5; z++) v.push({ x: 0, y: -0.7, z, sx: 2.6, sy: 0.2, sz: 1, color: "#3d9be0" });
+    const w1 = spec.dirty ? "#7a9a3a" : "#7ec8f5";
+    const w2 = spec.dirty ? "#8fae4a" : "#a9dcff";
+    const w3 = spec.dirty ? "#6b8e23" : "#3d9be0";
+    for (let y = 0; y < 7; y++) v.push({ x: 0, y: y + 0.2, z: -11, sx: 4, sy: 1, sz: 0.6, color: y % 2 ? w1 : w2 });
+    v.push({ x: 0, y: -0.6, z: -8, sx: 6, sy: 0.3, sz: 5, color: w3 });
+    for (let z = -10; z <= -5; z++) v.push({ x: 0, y: -0.7, z, sx: 2.6, sy: 0.2, sz: 1, color: w3 });
+    if (spec.dirty) for (const [x, z] of [[-1, -3], [3, -2.5], [-5, -3.5], [6, -3]] as const) v.push({ x, y: -0.5, z, sx: 0.6, sy: 0.08, sz: 0.4, color: "#a8b83a" }); // scum
     for (const [x, z, s] of [[-4, -11, 2.4], [4, -11, 2.6], [-7, -9, 2], [7, -8, 1.8], [-3, -5, 0.9], [3.5, -5.2, 1]] as const) v.push(...rock(x, z, s));
     for (const x of [-6, -2, 2, 6]) v.push({ x, y: -0.35, z: -3, sx: 0.9, sy: 0.4, sz: 0.9, color: "#9aa0a6" });
     v.push(...tree(-11, -6, 6), ...tree(11, -5, 7), ...bush(-9, 2), ...bush(9, 1.5));
@@ -303,6 +320,97 @@ const buildSet = (spec: SetSpec) => {
     for (const [x, z] of [[-2.5, 1.8], [2.8, 2], [3.6, 2.4]] as const) v.push({ x, y: 0.35, z, sx: 0.7, sy: 0.7, sz: 0.7, color: "#b5652f" });
     v.push(...palm(-12, -3, 6), ...palm(12, -2, 7));
   }
+  // ---- town sets (Exp 005) ----
+  const obj = (id: string, x: number, z: number, k = 1, glow = false) => {
+    for (const [bx, by, bz, sx, sy, sz, c] of SCENE_EXTRA[id]()) {
+      const vox = { x: x + bx * k, y: by * k, z: z + bz * k, sx: sx * k, sy: sy * k, sz: sz * k, color: c };
+      if (glow && (c === "#ffb020" || c === "#ff6a00")) emissive.push(vox);
+      else v.push(vox);
+    }
+  };
+  const lit = !!spec.lit;
+  if (S === "clinic") {
+    for (let x = -8; x <= 8; x++) for (let y = 0; y < 4; y++) v.push({ x, y: y + 0.5, z: -9.5, color: y === 3 ? "#dfe4ea" : "#f4f6f8" });
+    for (const x of [-8.5, 8.5]) for (let z = -9; z <= -3; z++) for (let y = 0; y < 4; y++) v.push({ x, y: y + 0.5, z, color: "#eef1f4" });
+    v.push({ x: 0, y: 4.25, z: -7, sx: 18, sy: 0.4, sz: 5.5, color: "#cfd6dd" });
+    v.push({ x: 0, y: 3.1, z: -8.9, sx: 2.2, sy: 0.6, sz: 0.1, color: "#e63946" }, { x: 0, y: 3.1, z: -8.9, sx: 0.6, sy: 2.0, sz: 0.1, color: "#e63946" });
+    for (const x of [-5, 0, 5]) obj("sickbed", x, -6.6);
+    for (const x of [-2.5, 2.5]) v.push({ x, y: 1.3, z: -6.5, sx: 0.08, sy: 2.6, sz: 3.4, color: "#bfe3f2" });
+    v.push({ x: -7.6, y: 1.6, z: -4.5, sx: 0.6, sy: 3, sz: 2.4, color: "#9a6a3c" });
+    for (let i = 0; i < 6; i++) v.push({ x: -7.25, y: 0.7 + Math.floor(i / 2) * 0.9, z: -5.2 + (i % 2) * 1.2, sx: 0.2, sy: 0.4, sz: 0.3, color: i % 3 ? "#e8f4ff" : "#ffe08a" });
+    if (lit) for (const x of [-5, 0, 5]) emissive.push({ x, y: 4.0, z: -6, sx: 1.2, sy: 0.12, sz: 0.3, color: "#fff3c4" });
+    v.push(...tree(-12, -5, 6), ...tree(12, -6, 6));
+  }
+  if (S === "dock") {
+    for (let z = -1; z >= -16; z--) v.push({ x: 2.5, y: 0.05, z, sx: 3.4, sy: 0.22, sz: 0.92, color: z % 2 ? "#a0703c" : "#8a5a33" });
+    for (let z = -2; z >= -16; z -= 3) for (const x of [0.9, 4.1]) v.push({ x, y: -0.5, z, sx: 0.3, sy: 1.4, sz: 0.3, color: "#5c3a20" });
+    for (const z of [-4, -10]) v.push({ x: 4.1, y: 0.45, z, sx: 0.35, sy: 0.6, sz: 0.35, color: "#3d4450" });
+    if (spec.hull !== undefined) for (const b of shipVoxels(spec.hull, {})) v.push({ ...b, x: b.x * 0.9 - 5, z: b.z * 0.9 - 10, y: b.y * 0.9 - 0.3 });
+    else v.push({ x: 7, y: -0.2, z: -8, sx: 1.4, sy: 0.5, sz: 3.4, color: "#8a5a33" }, { x: 7, y: 0.1, z: -8, sx: 1.1, sy: 0.12, sz: 3.0, color: "#6b4426" });
+    v.push({ x: -4, y: 0.4, z: 1.5, sx: 0.8, sy: 0.8, sz: 0.8, color: "#b07a45" }, { x: -5, y: 0.4, z: 2.2, sx: 0.8, sy: 0.8, sz: 0.8, color: "#b07a45" }, { x: -6.2, y: 0.45, z: 1, sx: 0.7, sy: 0.9, sz: 0.7, color: "#9a6a3c" });
+    if (lit) for (const z of [-3, -9, -15]) obj("lamp", 1.2, z, 1, true);
+    v.push(...palm(-11, 0, 6), ...palm(11, 1, 7));
+  }
+  if (S === "workshop") {
+    for (const [x, z] of [[-7, -9.5], [7, -9.5], [-7, -2], [7, -2]] as const) v.push({ x, y: 2, z, sx: 0.4, sy: 4, sz: 0.4, color: "#5c3a20" });
+    v.push({ x: 0, y: 4.2, z: -6, sx: 15.5, sy: 0.3, sz: 9, color: "#7d5a3a" });
+    for (let y = 0; y < 4; y++) v.push({ x: 0, y: y + 0.5, z: -10, sx: 14, sy: 1, sz: 0.3, color: y % 2 ? "#8a5a33" : "#7a4e2b" });
+    // tools on the back wall
+    for (let i = 0; i < 6; i++) v.push({ x: -5 + i * 2, y: 2.6, z: -9.75, sx: 0.12, sy: 1.0, sz: 0.1, color: "#5c3a20" }, { x: -5 + i * 2, y: 3.15, z: -9.75, sx: i % 2 ? 0.5 : 0.25, sy: 0.25, sz: 0.1, color: "#9aa3ad" });
+    // big gear
+    v.push({ x: 4.5, y: 1.4, z: -9.7, sx: 1.6, sy: 1.6, sz: 0.15, color: "#7d858f" });
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const) v.push({ x: 4.5 + dx, y: 1.4 + dy, z: -9.7, sx: 0.35, sy: 0.35, sz: 0.15, color: "#7d858f" });
+    v.push({ x: 4.5, y: 1.4, z: -9.6, sx: 0.5, sy: 0.5, sz: 0.1, color: "#3d4450" });
+    // workbench with a vice and a small gear
+    v.push({ x: -1, y: 0.9, z: -6.5, sx: 4.5, sy: 0.2, sz: 1.6, color: "#9a6a3c" });
+    for (const [x, z] of [[-3, -7.1], [1, -7.1], [-3, -5.9], [1, -5.9]] as const) v.push({ x, y: 0.4, z, sx: 0.2, sy: 0.8, sz: 0.2, color: "#5c3a20" });
+    v.push({ x: -2.5, y: 1.2, z: -6.5, sx: 0.5, sy: 0.4, sz: 0.4, color: "#5f666e" }, { x: 0.3, y: 1.1, z: -6.5, sx: 0.7, sy: 0.15, sz: 0.7, color: "#b87333" });
+    v.push({ x: -5.2, y: 0.4, z: -5, sx: 1, sy: 0.8, sz: 0.6, color: "#3d4450" }, { x: -5.2, y: 0.95, z: -5, sx: 1.4, sy: 0.3, sz: 0.5, color: "#5f666e" });
+    v.push({ x: 6, y: 0.45, z: -4, sx: 0.7, sy: 0.9, sz: 0.7, color: "#9a6a3c" }, { x: 6, y: 0.45, z: -5.2, sx: 0.7, sy: 0.9, sz: 0.7, color: "#555" });
+    if (lit) emissive.push({ x: 0, y: 3.95, z: -6, sx: 0.4, sy: 0.25, sz: 0.4, color: "#fff3c4" });
+    v.push(...tree(-12, -6, 6), ...tree(12, -4, 6));
+  }
+  if (S === "street") {
+    const stone = spec.stone ?? A;
+    const spots: [number, number][] = [[-5.5, -3], [5.5, -3], [-5.5, -8.5], [5.5, -8.5], [-5.5, -14], [5.5, -14]];
+    spots.forEach(([x, z], i) => {
+      if (spec.ruined && i !== 1 && i !== 4) obj("rubble", x, z, 1.4);
+      else v.push(...house(x, z, stone ? "#a7abb0" : "#c9a06a", stone ? "#6d5a46" : "#d8bd7c"));
+      if (lit && !(spec.ruined && i !== 1 && i !== 4)) emissive.push({ x: x - 0.9, y: 1.2, z: z + 1.33, sx: 0.5, sy: 0.5, sz: 0.04, color: "#ffd27a" });
+    });
+    if (spec.ruined) obj("poleDown", -2, -1.5);
+    for (const z of [-0.5, -6, -11.5]) for (const x of [-2.7, 2.7]) {
+      if (spec.ruined && x < 0) continue;
+      for (const [bx, by, bz, sx, sy, sz, c] of SCENE_EXTRA[lit ? "lamp" : "lampOff"]()) {
+        const vox = { x: x + (x < 0 ? bx : -bx), y: by, z: z + bz, sx, sy, sz, color: c };
+        if (c === "#ffb020") emissive.push(vox);
+        else v.push(vox);
+      }
+    }
+    v.push(...tree(-11, -6, 6), ...tree(11, -10, 7));
+  }
+  if (S === "quarry") {
+    for (let x = -14; x <= 14; x++) {
+      const h = 3 + ((x * 7) % 3) + (Math.abs(x) > 8 ? 2 : 0);
+      for (let y = 0; y < h; y++) v.push({ x, y: y + 0.5, z: -9 - (y > 2 ? 1 : 0), sz: 2, color: (x + y) % 3 ? "#a7abb0" : "#9aa0a6" });
+    }
+    for (const [x, z] of [[6, -4], [8, -2.5]] as const) obj("blocks", x, z, 1.1);
+    // foundation outline (low wall)
+    for (let x = -7; x <= -1; x++) v.push({ x, y: 0.25, z: -5, sy: 0.5, color: "#8b8f94" }, { x, y: 0.25, z: -1.5, sy: 0.5, color: "#8b8f94" });
+    for (let z = -5; z <= -1.5; z++) v.push({ x: -7, y: 0.25, z, sy: 0.5, color: "#8b8f94" }, { x: -1, y: 0.25, z, sy: 0.5, color: "#8b8f94" });
+    v.push(...tree(-13, -4, 5), ...tree(13, -5, 6));
+  }
+  if (S === "powerhouse") {
+    // generator shed, poles with wire, lamps; the water wheel turns (drawn in render)
+    v.push({ x: -8.5, y: 1.4, z: -7, sx: 3, sy: 2.8, sz: 2.6, color: "#8a5a33" }, { x: -8.5, y: 3, z: -7, sx: 3.4, sy: 0.4, sz: 3, color: "#6b4426" });
+    obj("generator", -5.8, -6.2, 1, true);
+    v.push({ x: -4, y: 1.2, z: -4.6, sx: 0.3, sy: 0.3, sz: 1.8, color: "#5f666e" }); // axle to the wheel
+    for (const x of [1, 6, 11]) obj("pole", x, -7.5);
+    for (const [x, z, s2] of [[8, -11, 2], [-12, -10, 1.6], [12, -4, 1.2]] as const) v.push(...rock(x, z, s2));
+    v.push(...tree(-13, -4, 6), ...tree(14, -9, 7));
+    if (lit) for (const x of [3, 9]) obj("lamp", x, -0.5, 1, true);
+    else for (const x of [3, 9]) obj("lampOff", x, -0.5);
+  }
   // fire / torch flames handled as emissive (animated in render)
   return { v, emissive, time };
 };
@@ -320,6 +428,7 @@ const extrasFor = (spec: SetSpec) => {
         hair: EXTRA_HAIR[Math.floor(r() * EXTRA_HAIR.length)],
         skin: EXTRA_SKINS[Math.floor(r() * EXTRA_SKINS.length)],
         long: r() > 0.6,
+        ...(r() < CROWD_STYLE[spec.island].share ? CROWD_STYLE[spec.island].look : {}),
       },
       pos: [Math.cos(a) * rad, 0, Math.sin(a) * rad * 0.55 - 1.5] as [number, number, number],
       rot: -a - Math.PI / 2,
@@ -328,6 +437,31 @@ const extrasFor = (spec: SetSpec) => {
     };
   });
 };
+
+// Water wheel of the power plant: paddles turning with the river
+const WaterWheel = ({ t, at, dirty }: { t: number; at: [number, number, number]; dirty: boolean }) => (
+  <group position={at} rotation={[0, 0, -t * 1.4]}>
+    {Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 8) * Math.PI * 2;
+      return (
+        <group key={i} rotation={[0, 0, a]}>
+          <mesh position={[0, 1.15, 0]} castShadow>
+            <boxGeometry args={[0.16, 2.3, 0.16]} />
+            <meshStandardMaterial color="#5c3a20" />
+          </mesh>
+          <mesh position={[0, 2.2, 0]} castShadow>
+            <boxGeometry args={[0.7, 0.18, 1.1]} />
+            <meshStandardMaterial color={dirty ? "#6b7f3a" : "#8a5a33"} />
+          </mesh>
+        </group>
+      );
+    })}
+    <mesh>
+      <boxGeometry args={[0.6, 0.6, 1.3]} />
+      <meshStandardMaterial color="#3d4450" />
+    </mesh>
+  </group>
+);
 
 const BIRD_CENTERS: [number, number][] = [[-4, -8], [6, -10]];
 const FISH_SPOTS: [number, number][] = [[-9, -12], [-2, -16], [5, -11], [11, -15], [0, -22]];
@@ -341,14 +475,14 @@ export const SetScene = ({ spec, frame, segDur, beatStarts, wide }: { spec: SetS
   const t = frame / 30;
   const pose = setPose(spec, frame, segDur, beatStarts, wide);
   const night = built.time === "night";
-  const outdoorsLife = !night && spec.set !== "board" && spec.set !== "checklist";
+  const outdoorsLife = !night && spec.set !== "board" && spec.set !== "checklist" && spec.set !== "clinic" && spec.set !== "workshop";
   // two islanders crossing the background in daytime sets
   const passers =
-    built.time === "day" && !["cliff", "cave", "jungle", "lookout", "river"].includes(spec.set)
+    built.time === "day" && !["cliff", "cave", "jungle", "lookout", "river", "powerhouse", "clinic", "workshop", "dock"].includes(spec.set)
       ? [0, 1].map((i) => {
           const span = 26;
           const x = ((t * 1.6 + i * 13) % span) - span / 2;
-          const z = ["beach", "rocks", "wreck", "kitchen"].includes(spec.set) ? -3.6 - i : spec.set === "village" ? 0.5 + i * 0.6 : -9.5 - i * 1.5;
+          const z = ["beach", "rocks", "wreck", "kitchen"].includes(spec.set) ? -3.6 - i : spec.set === "village" ? 0.5 + i * 0.6 : spec.set === "street" ? -5 - i * 4 : -9.5 - i * 1.5;
           return { x: i ? -x : x, z, rot: i ? -Math.PI / 2 : Math.PI / 2, i };
         })
       : [];
@@ -356,7 +490,7 @@ export const SetScene = ({ spec, frame, segDur, beatStarts, wide }: { spec: SetS
   const hasFire = spec.set === "fire";
   const hasTorch = ((spec.set === "board" || spec.set === "checklist") && built.time !== "day") || spec.set === "cave";
   const seaY = spec.set === "cliff" || spec.set === "lookout" ? -10 : -0.45;
-  const coastal = ["beach", "cliff", "rocks", "wreck", "kitchen", "lookout"].includes(spec.set);
+  const coastal = ["beach", "cliff", "rocks", "wreck", "kitchen", "lookout", "dock"].includes(spec.set);
 
   const flames: Voxel[] = [];
   if (hasFire) {
@@ -399,6 +533,9 @@ export const SetScene = ({ spec, frame, segDur, beatStarts, wide }: { spec: SetS
       <SetSky time={built.time} t={t} />
       <VoxelSet voxels={built.v} />
       {flames.length ? <VoxelSet voxels={flames} castShadow={false} emissive="#ff8a2a" /> : null}
+      {built.emissive.length ? <VoxelSet voxels={built.emissive} castShadow={false} emissive="#ffc04d" /> : null}
+      {spec.lit && night ? <pointLight position={[0, 4, -4]} intensity={55} distance={22} decay={1.4} color="#ffd27a" /> : null}
+      {spec.set === "powerhouse" ? <WaterWheel t={t} at={[-4, 1.3, -3]} dirty={!!spec.dirty} /> : null}
       {extras.map((e, i) => (
         <Kid key={`x${i}`} look={e.look} pose={e.pose} t={t} seed={e.seed} position={e.pos} rotation={e.rot} />
       ))}

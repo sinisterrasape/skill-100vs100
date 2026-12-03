@@ -6,7 +6,8 @@ import { CharacterMark, FxPanel, Vignette } from "./hud/Fx";
 import { Minimap } from "./hud/Minimap";
 import { BoardPanel, Banner, Card, Chart, Chips, ChunkedSubtitle, Dim, FichaCard, Motion, NameTag, SweepGrid } from "./hud/Overlays";
 import { COLORS, TITLE_FONT } from "./hud/fonts";
-import { SAIL_WEEK, progressAt } from "./sim";
+import { SAIL_WEEK, progressAt, townAt } from "./sim";
+import { arrivalPath } from "./three/town";
 import { CAST } from "./story/cast";
 import { beatAt, flashesOf, IRIS, MAIN_TIMELINE, selectTimeline, SHORT_TIMELINE, TIMELINE, type TimedBeat } from "./story/timeline";
 import { TallContext, useTall } from "./hud/layout";
@@ -54,6 +55,14 @@ const boardingFor = (b: TimedBeat, frame: number) => {
   if (!sail.length || GOAL.kind !== "ship") return undefined;
   const island = sail[0];
   return { island, lf: frame - b.start, shipX: island === "A" ? ISLAND_A[0] : ISLAND_B[0], shipZ: sailZ(b, frame) };
+};
+
+// yearly boat of newcomers sailing into the lagoon during an `arrive` beat
+const arrivalFor = (b: TimedBeat, frame: number) => {
+  const who = b.scene.kind === "map" ? b.scene.arrive?.[0] : undefined;
+  if (!who) return undefined;
+  const p = arrivalPath(who);
+  return { x: p.x, z: interpolate(frame, [b.start, b.end], [p.from, p.to], { ...clamp, easing: Easing.out(Easing.quad) }) };
 };
 
 // ---------- map camera: always moving ----------
@@ -177,7 +186,15 @@ const WorldLayer = () => {
           ships={shipsAt(frame, week, s.beat)}
           campPose={campPoses(s.beat)}
           boarding={boardingFor(s.beat, frame)}
-          alive={GOAL.kind === "population" ? { A: progressAt("A", week) / GOAL.max, B: progressAt("B", week) / GOAL.max } : undefined}
+          alive={
+            GOAL.kind === "population"
+              ? { A: progressAt("A", week) / GOAL.max, B: progressAt("B", week) / GOAL.max }
+              : GOAL.kind === "town"
+                ? { A: Math.max(0.15, 1 - 0.9 * townAt("A", week).sick), B: Math.max(0.15, 1 - 0.9 * townAt("B", week).sick) }
+                : undefined
+          }
+          town={GOAL.kind === "town" ? { A: townAt("A", week), B: townAt("B", week) } : undefined}
+          arrival={arrivalFor(s.beat, frame)}
           finish={s.beat.scene.kind === "map" ? s.beat.scene.finish : undefined}
         />
       </AbsoluteFill>
@@ -343,7 +360,7 @@ const K: Record<string, Key> = {
   banner: (b) => b.label?.text,
   chips: (b) => (b.chips ? JSON.stringify(b.chips) : undefined),
   ficha: (b) => b.ficha?.id,
-  fx: (b) => (b.fx ? `${b.fx}-${b.names?.join() ?? ""}-${b.fxSide ?? ""}` : undefined),
+  fx: (b) => (b.fx ? `${b.fx}-${b.names?.join() ?? ""}-${b.fxSide ?? ""}-${b.count?.join() ?? ""}-${b.fxTitle ?? ""}-${b.fx === "score" ? b.week : ""}` : undefined),
 };
 
 const BeatOverlay = ({ b }: { b: TimedBeat }) => {
@@ -400,7 +417,7 @@ const BeatOverlay = ({ b }: { b: TimedBeat }) => {
       ) : null}
       {b.fx ? (
         <Motion {...io("fx")} from="right" delay={2}>
-          <FxPanel kind={b.fx} names={b.names} side={b.fxSide} count={b.count} />
+          <FxPanel kind={b.fx} names={b.names} side={b.fxSide} count={b.count} title={b.fxTitle} icon={b.fxIcon} week={b.week} />
         </Motion>
       ) : null}
       {b.mark?.kind === "dizzy" ? <Vignette /> : null}

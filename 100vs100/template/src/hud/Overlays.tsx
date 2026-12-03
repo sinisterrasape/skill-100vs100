@@ -1,5 +1,5 @@
 import type React from "react";
-import { fmtValue, GOAL, GROUPS, LABELS, RANK_NAMES, RANK_NAMES_ALT, TASKS } from "../story/config";
+import { fmtValue, GOAL, GROUPS, LABELS, RANK_NAMES, RANK_NAMES_ALT, TASKS, WEEKS_PER_YEAR } from "../story/config";
 import { Easing, Interactive, interpolate, useCurrentFrame } from "remotion";
 import { MAX_WEEK, progressAt, SWEEP, SWEEP_STATS } from "../sim";
 import { CAST } from "../story/cast";
@@ -159,7 +159,14 @@ export const FichaCard = ({ ficha }: { ficha: Ficha }) => {
         <div style={{ position: "absolute", left: 36, top: 48, width: 9, height: 12, background: "#111" }} />
         <div style={{ position: "absolute", left: 65, top: 48, width: 9, height: 12, background: "#111" }} />
         {look.glasses ? <div style={{ position: "absolute", left: 30, top: 52, width: 50, height: 4, background: "#222" }} /> : null}
-        <div style={{ position: "absolute", left: 12, top: 88, width: 86, height: 40, background: look.shirt, borderRadius: 6 }} />
+        <div style={{ position: "absolute", left: 12, top: 88, width: 86, height: 40, background: look.coat ? "#f4f6f8" : look.vest ?? look.shirt, borderRadius: 6 }} />
+        {look.coat || look.vest ? <div style={{ position: "absolute", left: 47, top: 88, width: 16, height: 40, background: look.shirt }} /> : null}
+        {look.stetho ? <div style={{ position: "absolute", left: 30, top: 86, width: 50, height: 30, border: "4px solid #2b2f36", borderTop: "none", borderRadius: "0 0 24px 24px" }} /> : null}
+        {look.helmet ? <div style={{ position: "absolute", left: 14, top: 4, width: 82, height: 26, background: look.helmet, borderRadius: "30px 30px 4px 4px" }} /> : null}
+        {look.helmet ? <div style={{ position: "absolute", left: 8, top: 26, width: 94, height: 7, background: look.helmet, borderRadius: 3 }} /> : null}
+        {look.cap ? <div style={{ position: "absolute", left: 18, top: 8, width: 74, height: 20, background: look.cap, borderRadius: "20px 20px 2px 2px" }} /> : null}
+        {look.cap ? <div style={{ position: "absolute", left: 50, top: 24, width: 50, height: 7, background: look.cap, borderRadius: 3 }} /> : null}
+        {look.mask ? <div style={{ position: "absolute", left: 28, top: 62, width: 54, height: 20, background: "#9fd3ea", borderRadius: 4 }} /> : null}
       </div>
       <div>
         <div style={{ color, fontFamily: TITLE_FONT, fontSize: 48, lineHeight: 1 }}>{look.name}</div>
@@ -251,10 +258,11 @@ export const Chart = ({ week }: { week: number }) => {
   const H = 560;
   const pad = { l: 80, r: 40, t: 40, b: 60 };
   const x = (w: number) => pad.l + ((W - pad.l - pad.r) * w) / MAX_WEEK;
-  const y = (p: number) => H - pad.b - ((H - pad.t - pad.b) * p) / GOAL.max;
+  const lo = GOAL.min ?? 0;
+  const y = (p: number) => H - pad.b - ((H - pad.t - pad.b) * (p - lo)) / (GOAL.max - lo);
   const path = (id: "A" | "B") => {
     const pts: string[] = [];
-    for (let w = 0; w <= week; w += 2) pts.push(`${x(w).toFixed(1)},${y(progressAt(id, w)).toFixed(1)}`);
+    for (let w = 0; w <= week; w += Math.max(0.25, MAX_WEEK / 200)) pts.push(`${x(w).toFixed(1)},${y(progressAt(id, w)).toFixed(1)}`);
     pts.push(`${x(week).toFixed(1)},${y(progressAt(id, week)).toFixed(1)}`);
     return `M${pts.join(" L")}`;
   };
@@ -276,7 +284,7 @@ export const Chart = ({ week }: { week: number }) => {
         }}
       >
         <svg width={W} height={H}>
-          {[0, 0.25, 0.5, 0.75, 1].map((k) => GOAL.max * k).map((p) => (
+          {[0, 0.25, 0.5, 0.75, 1].map((k) => lo + (GOAL.max - lo) * k).map((p) => (
             <g key={p}>
               <line x1={pad.l} x2={W - pad.r} y1={y(p)} y2={y(p)} stroke="rgba(255,255,255,0.12)" strokeWidth={2} />
               <text x={pad.l - 14} y={y(p) + 9} fill="rgba(255,255,255,0.7)" fontFamily={BODY_FONT} fontWeight={800} fontSize={24} textAnchor="end">
@@ -284,9 +292,9 @@ export const Chart = ({ week }: { week: number }) => {
               </text>
             </g>
           ))}
-          {[0, 104, 208, 312, 416].map((w) => (
+          {Array.from({ length: 5 }, (_, i) => Math.round((MAX_WEEK / WEEKS_PER_YEAR / 4) * i) * WEEKS_PER_YEAR).map((w) => (
             <text key={w} x={x(w)} y={H - 18} fill="rgba(255,255,255,0.7)" fontFamily={BODY_FONT} fontWeight={800} fontSize={22} textAnchor="middle">
-              {w === 0 ? LABELS.chartStart : LABELS.chartYear(w / 52)}
+              {w === 0 ? LABELS.chartStart : LABELS.chartYear(w / WEEKS_PER_YEAR)}
             </text>
           ))}
           <path d={path("B")} fill="none" stroke={COLORS.ultimos} strokeWidth={6} strokeLinejoin="round" />
@@ -294,10 +302,10 @@ export const Chart = ({ week }: { week: number }) => {
           <circle cx={x(week)} cy={y(pa)} r={10} fill={COLORS.primeros} />
           <circle cx={x(week)} cy={y(pb)} r={10} fill={COLORS.ultimos} />
           <text x={x(week) + 16} y={y(pa) - 12} fill={COLORS.primeros} fontFamily={TITLE_FONT} fontSize={30}>
-            {fmtValue(pa, 1)}
+            {fmtValue(pa, GOAL.unit === "%" ? 1 : 0)}
           </text>
           <text x={x(week) + 16} y={y(pb) + 34} fill={COLORS.ultimos} fontFamily={TITLE_FONT} fontSize={30}>
-            {fmtValue(pb, 1)}
+            {fmtValue(pb, GOAL.unit === "%" ? 1 : 0)}
           </text>
         </svg>
         <div style={{ display: "flex", gap: 40, justifyContent: "center", fontFamily: TITLE_FONT, fontSize: 30, marginTop: 6 }}>

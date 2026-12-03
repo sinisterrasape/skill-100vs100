@@ -1,4 +1,4 @@
-# Guía del guion (guion.ts y short.ts) · v2.1
+# Guía del guion (guion.ts y short.ts) · v2.3
 
 El vídeo entero se dibuja a partir de una lista de **beats**. Cada beat es una frase del narrador junto
 con todo lo que se ve mientras la dice. La duración de cada beat la marca su voz, o `hold` si es más
@@ -57,6 +57,11 @@ largo. Los tipos exactos están en `template/src/story/types.ts`; el ejemplo com
 - `campPose`: lo que hace la gente del campamento. Por ejemplo, `cheer` para votar, `sit` para cenar
   (con `fx: "dinner"`) o `protest` para una protesta.
 - Con `GOAL.kind = "population"`, la gente que camina por la isla disminuye con la población.
+- Con `GOAL.kind = "town"` (v2.3), cada isla dibuja su ciudad según `townAt(isla, semana)` de `sim.ts`:
+  casas que se llenan desde el brazo este al crecer la población (madera o piedra), escombros tras una
+  tormenta, río verde si está sucio, muelle, clínica con cruz roja, noria con generador, filtro, antena y
+  luces de noche. Los figurantes del mapa se vacían con `sick` (gente en cama).
+- `arrive: ["A"]`: entra en la laguna el barco anual de recién llegados (ponle `hold: 4`).
 - Dos beats de mapa en islas distintas pasan con un barrido rápido con desenfoque.
 
 ### Plano cercano: `{ kind: "set", set, island, time?, cast, crowd?, props?, hull?, rotten?, broken? }`
@@ -83,6 +88,16 @@ largo. Los tipos exactos están en `template/src/story/types.ts`; el ejemplo com
 - `wreck`: casco roto del barco hundido en la arena, cajas, maletas y una mochila (día 1).
 - `classroom`: árbol grande de sombra, bancos de tronco y una pizarra (aprender, niños).
 - `kitchen`: secaderos de pescado, vasijas, horno humeante y cocos, junto al mar.
+
+**Decorados añadidos en el Exp 005 (v2.3)**, pensados para ciudades y oficios:
+- `clinic`: sala de clínica con suelo de baldosas, camas, cortinas y cruz roja (enfermos con `lie`/`sick`).
+- `dock`: muelle de madera sobre el agua; con `hull` > 0 hay un barco atracado.
+- `workshop`: taller con banco, herramientas y engranajes.
+- `street`: calle con casas a los lados y farolas. Flags del plano: `lit` (farolas encendidas de noche),
+  `stone` (casas de piedra), `ruined` (casas derribadas, escombros y postes caídos).
+- `quarry`: cantera con pared de roca, bloques cortados y un cimiento con estacas.
+- `powerhouse`: noria que gira en el río, generador, postes y farolas. Con `dirty` el agua sale verde
+  (también vale en `river`).
 
 Cada decorado tiene su sitio en el minimapa (`setLocation` en `three/islandsLayout.ts`). Si añades uno nuevo:
 constructor en `three/SetScene.tsx`, id en `SetId` (`story/types.ts`) y su caso en `setLocation`.
@@ -132,12 +147,21 @@ juan: { name: "JUAN", island: "B", shirt: "#3a86c8", pants: "#2d3b55", hair: "#1
 | `sidePart`, `mustache` | Raya al lado y bigote |
 | `collar` | Color del cuello de la camisa |
 | `noCrew` | No sube al barco final (bebés, personajes que murieron) |
+| `helmet`, `cap` | Casco de obra o gorra (color) |
+| `vest` | Chaleco reflectante (color) |
+| `coat`, `stetho`, `mask` | Bata blanca, estetoscopio al cuello y mascarilla |
 
 **Si el narrador describe la ropa o el aspecto de alguien, tiene que verse.** «Camisa a cuadros y pantalón
 de campana» → `pattern: "plaid"`, `flare: true`, y un `chips` con esas prendas en ese beat. Si falta una
 prenda o un rasgo, añádelo a `KidLook` en `three/Kid.tsx`.
 
 - Los ids son libres y se usan en `cast: [{ id: "juan" }]`.
+- **El mismo personaje en las dos islas** (Exp 005): define dos ids (`diegoA`, `diegoB`) con la misma
+  cara y distinta ropa (casco y chaleco en A, bata en B).
+- **Figurantes con uniforme:** `CROWD_STYLE` en `cast.ts` viste a una parte (`share`) de los figurantes de
+  cada isla, en los planos y en el mapa.
+- **Personaje fijo del canal:** Toño (gorra roja, gafas, bigote, `build` 1.35) aparece en un cameo en cada
+  vídeo, con la ropa del bando de cada isla.
 - El barco usa como tripulación a los personajes de cada isla.
 - **Bebés:** un personaje con `size: 0.5` en el `cast`, o el objeto `baby` en brazos de alguien.
 
@@ -171,6 +195,7 @@ enfadado, `sick` triste…). Ponla siempre en los momentos emotivos.
 
 coconut, spear, axe, hammer, fish, torch, sign, book, rod, basket, log, stone, bowl, shovel, flag, saw,
 plank, baby, bottle, seed, phone (celular grande, legible en plano medio), charger.
+v2.3: mug (taza de café), rope, flask (matraz), wrench, cable, stetho, thermo (termómetro), clipboard, pot.
 
 Sustituye al objeto que trae la pose. Si hace falta uno nuevo, añádelo en `three/props.tsx` (`HELD`): las
 herramientas largas se dibujan hacia `-y`, prolongando el brazo más allá de la mano.
@@ -182,6 +207,9 @@ herramientas largas se dibujan hacia `-y`, prolongando el brazo más allá de la
 grave, tent, crate, fishpile, cocopile, woodpile, rockpile, campfire, well, crop, banner, cradle, bed,
 table, tower, house, wall, flagpole, barrel, boat, phone, palm.
 
+v2.3 (`SCENE_EXTRA`): lamp, lampOff, pole, poleDown, stove, latrine, antenna, filter, fusebox, rubble,
+stonehouse, woodhut, herbs, jars, coffeepot, blocks, stakes, pipe, generator, sickbed, alarm, crossflag.
+
 Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
 
 ## 5. Apoyos gráficos
@@ -190,6 +218,8 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
   - Iconos: fire, people, vote, crown, fish, plate, swap, trophy, down, palm, boat, wave, stone, radio,
     ruler, log, warning, storm, mountain, list, check, pencil, hand, x, clock, dizzy, hide, lock, phone,
     nosignal, baby, school, hammer, grave, house, heart.
+    v2.3: coffee, drop, fever, bulb, bolt, cross, bug, sleep, filter, pill, exit, anchor, gear, stetho,
+    button, plant, torch, brick, wood.
   - **No uses emojis**: salen vacíos. Si falta un icono, dibújalo como SVG en `hud/Icons.tsx`.
 - **`ficha`:** carnet del personaje, `{ id, line1, line2 }`, con la nacionalidad si la tiene. Úsala la
   primera vez que aparece cada personaje con nombre y cuando se diga un dato suyo.
@@ -205,10 +235,22 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
   - `school`: barras de años de escuela de A y B.
   - `workers`: contador de gente que sabe un oficio; `count: [desde, hasta]` anima el número.
 
+  Paneles de la v2.3 (Exp 005), reutilizables en cualquier tema:
+  - `buttons`: botones secretos bajo una mano; `names` = rótulo de cada botón, `count: [desde, hasta]`
+    = cuántos quedan pulsados.
+  - `score`: marcador A–B con la diferencia; lee la población del beat (`progress: true`).
+  - `arrivals`: barco de recién llegados; `count: [se quedan, se van]`, `fxSide` elige el lado.
+  - `counter`: contador genérico grande; `fxTitle`, `fxIcon` y `count: [desde, hasta]`.
+  - `bars`: dos barras comparadas; `fxTitle`, `names: [A, B, unidad?]`, `count: [valorA, valorB]`.
+  - `quiz`: pregunta con opciones (`fxTitle`, `names`).
+  - `filter`: corte del filtro de agua por capas (`LABELS.fx.filterLayers`).
+  - `fuse`: fusible que echa humo y se apaga una bombilla.
+
   Para uno nuevo, añádelo en `hud/Fx.tsx`, en `FxKind` y en `LABELS.fx`.
-- **Contadores en el HUD:** junto a la barra de cada isla pueden ir contadores vivos de niños (`kids`) o de
-  gente mirando el celular (`phone`). Se activan en `HUD_STATS` de `sim.ts` y su curva semanal va en
-  `STATS` (ejemplo en `references/ejemplo-experimento-004/sim.ts`).
+- **Contadores en el HUD (genéricos desde v2.3):** junto a la barra de cada isla van los contadores de
+  `HUD_STATS` en `sim.ts`: `{ key, icon, islands, hideZero?, alert? }`, con su curva en `STATS[key]`.
+  Ejemplo: enfermos con fiebre en `references/ejemplo-experimento-005/sim.ts`. El `sim.ts` del Exp 004
+  usa el formato antiguo `{ kids, phone }`: pásalo a la lista si lo reutilizas.
 - **`mark`:** efecto sobre un personaje, `{ id, kind }`:
   - `injury`: lesión; la cámara se aleja sola.
   - `tremble`: temblor.
@@ -287,6 +329,15 @@ export const GOAL = { kind: "tower", label: "ALTURA DE LA TORRE", unit: "%", max
 
   Los parámetros publicados en la descripción tienen que ser los del código.
 
+**Tiempo en meses (v2.3):** `WEEKS_PER_YEAR = 12` en `config.ts` convierte el campo `week` de cada beat
+en meses (gráfico con un tick por año) y `timeLabel` decide el texto del contador («AÑO 4 · MES 44»).
+Con `GOAL.min` la barra y el gráfico empiezan en ese valor (p. ej. 100 habitantes). `TEAM_COLORS` da el
+color de cada bando.
+
+**Números en la narración:** escríbelos con `num()` desde `SWEEP_STATS` para que nunca se desfasen. Ojo
+al género: «cincuenta y uno casas» es una errata que se coló hasta el render final del Exp 005; usa
+`numF()` (uno → una) delante de sustantivos femeninos.
+
 **`config.ts`, resto de valores:**
 - `GROUPS.A/B`: short, island, hundred.
 - `EXPERIMENT`.
@@ -312,3 +363,11 @@ export const GOAL = { kind: "tower", label: "ALTURA DE LA TORRE", unit: "%", max
   decorados repetidos el vídeo se vuelve monótono.
 - **Objetos pequeños:** un celular de tamaño real no se ve en plano medio. Los objetos clave se exageran.
 - **Bebés al final:** márcalos con `noCrew` para que no aparezcan de tripulación en el barco.
+- **Apoyos visuales en cada beat (feedback del usuario, Exp 005):** además de variar los escenarios, cada
+  plano lleva chip, panel, ficha o rótulo que refuerce lo narrado. `scripts/tabla_guion.ts` genera
+  `guion_para_aprobar.md` (minuto, frase, escena, personajes y objetos, apoyo visual) para revisarlo y
+  presentarlo; `scripts/check_guion.ts` avisa si los meses retroceden, cuenta palabras y combinaciones
+  `set` + isla (máximo ~5 por combinación en 10 min; el Exp 005 usó 18 decorados distintos).
+- **Narración en paralelo A/B:** si se alternan las islas en el mismo periodo, reparte los meses para que
+  sigan creciendo (A 45–46.2, B 46.3–47.8…), o el contador retrocede.
+- **`crouch` con casco:** visto de frente tapa la cara; para «mide con una cuerda» usa `hold` + `rope`.
