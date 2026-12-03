@@ -35,6 +35,10 @@ export type KidLook = {
   cape?: string; // long royal cape down the back with white ermine trim
   sash?: string; // diagonal sash across the chest (elected leader)
   guard?: string; // guard: helmet with a crest in this colour + chest plate
+  // Exp 007 (v2.5)
+  hat?: string; // wide straw hat (sombrero de paja) colour
+  apron?: string; // barista / cook apron colour (front panel + neck strap + pocket)
+  toolbelt?: string; // work belt with tools hanging (technician, carpenter)
 };
 
 const Box = ({ p, s, c, r }: { p: [number, number, number]; s: [number, number, number]; c: string; r?: number }) => (
@@ -386,6 +390,22 @@ export const Kid = ({
               <Box p={[0.32, 0.18 * H, torsoD / 2 + 0.05]} s={[0.18, 0.18, 0.03]} c="#ffd23f" r={0.8} />
             </>
           ) : null}
+          {look.apron ? (
+            <>
+              <Box p={[0, 0.25 * H, torsoD / 2 + 0.03]} s={[torsoW * 0.78, 1.0 * H, 0.04]} c={look.apron} />
+              <Box p={[0, 0.88 * H, torsoD / 2 + 0.035]} s={[torsoW * 0.5, 0.06, 0.03]} c={look.apron} />
+              <Box p={[0, 0.05 * H, torsoD / 2 + 0.06]} s={[torsoW * 0.4, 0.22 * H, 0.02]} c={mix(look.apron, "#000000", 0.2)} />
+              <Box p={[0, -0.25 * H, torsoD / 2 + 0.03]} s={[torsoW * 0.78, 0.5 * H, 0.04]} c={look.apron} />
+            </>
+          ) : null}
+          {look.toolbelt ? (
+            <>
+              <Box p={[0, -0.02 * H, 0]} s={[torsoW + 0.08, 0.14, torsoD + 0.08]} c={look.toolbelt} />
+              <Box p={[torsoW / 2 - 0.05, -0.18 * H, torsoD / 2 + 0.04]} s={[0.22, 0.28, 0.1]} c={mix(look.toolbelt, "#000000", 0.2)} />
+              <Box p={[torsoW / 2 - 0.05, -0.05 * H, torsoD / 2 + 0.1]} s={[0.05, 0.36, 0.05]} c="#9aa3ad" />
+              <Box p={[-torsoW / 2 + 0.08, -0.2 * H, torsoD / 2 + 0.04]} s={[0.14, 0.3, 0.08]} c="#d62828" />
+            </>
+          ) : null}
           {look.guard ? (
             <>
               <Box p={[0, 0.55 * H, torsoD / 2 + 0.03]} s={[torsoW * 0.85, 0.7 * H, 0.05]} c="#9aa3ad" />
@@ -444,6 +464,13 @@ export const Kid = ({
                   <Box p={[0, 0.58, 0]} s={[1.0, 0.34, 1.0]} c={look.helmet} />
                   <Box p={[0, 0.43, 0.08]} s={[1.18, 0.07, 1.22]} c={look.helmet} />
                   <Box p={[0, 0.78, 0]} s={[0.22, 0.08, 0.9]} c={mix(look.helmet, "#000000", 0.15)} />
+                </>
+              ) : null}
+              {look.hat ? (
+                <>
+                  <Box p={[0, 0.52, 0]} s={[1.38, 0.06, 1.38]} c={look.hat} />
+                  <Box p={[0, 0.68, -0.02]} s={[0.88, 0.3, 0.88]} c={look.hat} />
+                  <Box p={[0, 0.57, -0.02]} s={[0.9, 0.07, 0.9]} c="#8a5a33" />
                 </>
               ) : null}
               {look.cap ? (

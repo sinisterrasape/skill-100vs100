@@ -51,6 +51,18 @@ const plan = (k: IslandKey) => {
     return spots.splice(best, 1)[0];
   };
   const clinic = take(c[0] - 9, c[2] - 5);
+  // v2.5 public buildings: granary, market, school (taken before the houses fill the land)
+  const granary = take(c[0] - 6, c[2] + 2);
+  const market = take(c[0] + 4, c[2] + 4);
+  const school = take(c[0] - 3, c[2] - 2);
+  // rice paddies on the west side (they do not use house spots)
+  const paddies: Spot[] = [];
+  for (let gz = -6; gz <= 6 && paddies.length < 8; gz += 3)
+    for (let gx = -14; gx <= -8 && paddies.length < 8; gx += 3) {
+      const x = c[0] + gx, z = c[2] + gz;
+      const y = flat(k, x, z);
+      if (y !== undefined && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dz]) => groundAt(k, x + dx, z + dz) !== undefined)) paddies.push({ x, z, y });
+    }
   const filter = take(c[0] + RIVER_DX - 2.5, c[2] - 8.5);
   // river cells from the hill to the inner shore
   const river: Spot[] = [];
@@ -66,7 +78,7 @@ const plan = (k: IslandKey) => {
   // antenna on the hill
   let ant: Spot = { x: c[0] + 6, z: c[2] - 11, y: groundAt(k, c[0] + 6, c[2] - 11) ?? 2 };
   for (let dz = 0; dz < 6 && groundAt(k, ant.x, ant.z) === undefined; dz++) ant = { x: ant.x, z: ant.z + 1, y: groundAt(k, ant.x, ant.z + 1) ?? 2 };
-  return { spots, clinic, filter, river, pier: { x: px, z: pz, y: pierShore }, ant };
+  return { spots, clinic, filter, river, pier: { x: px, z: pz, y: pierShore }, ant, granary, market, school, paddies };
 };
 
 const PLANS = { A: plan("A"), B: plan("B") };
@@ -100,6 +112,41 @@ export const townVoxels = (k: IslandKey, s: TownState, night: boolean) => {
       (night ? glow : v).push({ x: h.x + 0.85, y: h.y + 1.25, z: h.z + 0.75, sx: 0.24, sy: 0.18, sz: 0.24, color: night ? "#ffe08a" : "#fff3c4" });
     }
   }
+  // tents (people still without a house): beige canvas pyramids on the next free spots
+  const nt = Math.min(Math.max(0, P.spots.length - n), s.tents ?? 0);
+  for (let i = 0; i < nt; i++) {
+    const h = P.spots[n + i];
+    v.push({ x: h.x, y: h.y + 0.3, z: h.z, sx: 1.1, sy: 0.6, sz: 0.9, color: "#e2cf9e" }, { x: h.x, y: h.y + 0.72, z: h.z, sx: 0.55, sy: 0.3, sz: 0.95, color: "#c9b27a" });
+    if (night && i % 3 === 0) glow.push({ x: h.x + 0.6, y: h.y + 0.4, z: h.z + 0.4, sx: 0.12, sy: 0.25, sz: 0.12, color: "#ff8a2a" });
+  }
+  // rice paddies (brown mud when the storm floods them)
+  (P.paddies ?? []).slice(0, s.paddies ?? 0).forEach((p, i) => {
+    v.push({ x: p.x, y: p.y + 0.03, z: p.z, sx: 2.6, sy: 0.08, sz: 2.6, color: s.flooded ? "#8a7550" : i % 2 ? "#7bc043" : "#93cf55" });
+    v.push({ x: p.x, y: p.y + 0.06, z: p.z, sx: 2.7, sy: 0.04, sz: 0.12, color: "#6b4a2b" });
+  });
+  // granary on stilts, market with red awnings, school with a bell
+  if (s.granary) {
+    const g = P.granary;
+    v.push({ x: g.x, y: g.y + 0.35, z: g.z, sx: 1.2, sy: 0.7, sz: 1.2, color: "#5c3a20" }, { x: g.x, y: g.y + 1.0, z: g.z, sx: 1.4, sy: 0.7, sz: 1.4, color: "#c9a06a" }, { x: g.x, y: g.y + 1.55, z: g.z, sx: 1.7, sy: 0.4, sz: 1.7, color: "#d8bd7c" });
+  }
+  if (s.market) {
+    const m = P.market;
+    for (const dx of [-0.8, 0.8]) v.push({ x: m.x + dx, y: m.y + 0.35, z: m.z, sx: 1.2, sy: 0.7, sz: 1.2, color: "#9a6a3c" }, { x: m.x + dx, y: m.y + 0.85, z: m.z, sx: 1.4, sy: 0.12, sz: 1.4, color: dx < 0 ? "#e63946" : "#f2f2f2" });
+  }
+  if (s.school) {
+    const sc = P.school;
+    v.push({ x: sc.x, y: sc.y + 0.6, z: sc.z, sx: 2.4, sy: 1.2, sz: 1.5, color: "#f2e6c4" }, { x: sc.x, y: sc.y + 1.35, z: sc.z, sx: 2.6, sy: 0.3, sz: 1.7, color: "#2b67b0" }, { x: sc.x + 0.9, y: sc.y + 1.8, z: sc.z, sx: 0.3, sy: 0.6, sz: 0.3, color: "#ffd23f" });
+    if (night && s.lights) glow.push({ x: sc.x, y: sc.y + 0.7, z: sc.z + 0.76, sx: 1.4, sy: 0.3, sz: 0.04, color: "#fff3c4" });
+  }
+  // road: a light stone path from the pier inland
+  if (s.road) {
+    const p = P.pier;
+    const cc = centerOf(k);
+    for (let x = cc[0] - 10; x <= p.x + 1; x++) {
+      const y = groundAt(k, x, p.z);
+      if (y !== undefined) v.push({ x, y: y + 0.02, z: p.z, sx: 1.02, sy: 0.06, sz: 0.8, color: "#d6c7a6" });
+    }
+  }
   // clinic: white building, red cross on the roof
   if (s.clinic) {
     const h = P.clinic;
@@ -115,8 +162,8 @@ export const townVoxels = (k: IslandKey, s: TownState, night: boolean) => {
     if (s.lights) (night ? glow : v).push({ x: p.x - 3.5, y: 0.95, z: p.z + 0.6, sx: 0.22, sy: 0.18, sz: 0.22, color: "#ffe08a" });
   }
   // turbine (water wheel) + generator on the river
-  if (s.turbine && P.river.length > 4) {
-    const r = P.river[Math.floor(P.river.length * 0.6)];
+  if (s.turbine && P.river.length > 4) for (let ti = 0; ti < Math.max(1, s.turbines ?? 1); ti++) {
+    const r = P.river[Math.max(0, Math.min(P.river.length - 1, Math.floor(P.river.length * 0.6) - ti * 2))];
     for (const [dy, dz] of [[0.9, 0], [-0.1, 0], [0.4, 0.5], [0.4, -0.5]] as const) v.push({ x: r.x - 0.7, y: r.y + 0.4 + dy * 0.6, z: r.z + dz, sx: 0.15, sy: 0.25, sz: 0.3, color: "#8a5a33" });
     v.push({ x: r.x - 0.7, y: r.y + 0.65, z: r.z, sx: 0.2, sy: 0.25, sz: 0.25, color: "#3d4450" });
     v.push({ x: r.x - 1.6, y: r.y + 0.45, z: r.z, sx: 0.8, sy: 0.9, sz: 0.8, color: "#3d6b8c" });

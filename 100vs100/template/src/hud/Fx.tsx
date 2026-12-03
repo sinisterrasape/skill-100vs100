@@ -1,6 +1,6 @@
 import { Easing, Interactive, interpolate, useCurrentFrame } from "remotion";
 import { GROUPS, LABELS, WEEKS_PER_YEAR } from "../story/config";
-import { progressAt } from "../sim";
+import { CHECKS, checksAt, progressAt } from "../sim";
 import { Icon, type IconName } from "./Icons";
 import type { FxKind, Mark } from "../story/types";
 import { COLORS, TITLE_FONT } from "./fonts";
@@ -26,7 +26,7 @@ const FishShape = ({ color = "#ff9f43", bone = false }: { color?: string; bone?:
     </g>
   );
 
-const Panel = ({ title, color, children }: { title: string; color: string; children: React.ReactNode }) => {
+const Panel = ({ title, color, children, h = 220 }: { title: string; color: string; children: React.ReactNode; h?: number }) => {
   const tall = useTall();
   return (
   <Interactive.Div
@@ -34,7 +34,7 @@ const Panel = ({ title, color, children }: { title: string; color: string; child
     style={{
       position: "absolute",
       right: tall ? 150 : 60,
-      top: tall ? 600 : 230,
+      top: tall ? 600 : h > 300 ? 150 : 230,
       width: 440,
       padding: "18px 20px 14px",
       borderRadius: 18,
@@ -44,7 +44,7 @@ const Panel = ({ title, color, children }: { title: string; color: string; child
       textAlign: "center",
     }}
   >
-    <svg width={400} height={220} viewBox="-200 -110 400 220" style={{ display: "block" }}>
+    <svg width={400} height={h} viewBox={`-200 ${-h / 2} 400 ${h}`} style={{ display: "block" }}>
       {children}
     </svg>
     <div style={{ color, fontFamily: TITLE_FONT, fontSize: 34, marginTop: 6 }}>{title}</div>
@@ -629,9 +629,118 @@ const Quiz = ({ title, names, answer }: { title: string; names: string[]; answer
   );
 };
 
+// ---------------- Exp 007 panels (v2.5) ----------------
+// The 10 town boxes of both islands at this month (checksAt in sim.ts). Boxes ticked during this beat pop in,
+// lost ones show a red cross. names = boxes to highlight (e.g. ["GRANERO"]).
+const Checks = ({ week, names }: { week: number; names: string[] }) => {
+  const f = useCurrentFrame();
+  const now = { A: checksAt("A", week), B: checksAt("B", week) };
+  const before = { A: checksAt("A", week - 1.5), B: checksAt("B", week - 1.5) };
+  const box = (id: "A" | "B", i: number, x: number, y: number) => {
+    const on = now[id][i];
+    const was = before[id][i];
+    const color = id === "A" ? COLORS.primeros : COLORS.ultimos;
+    const k = on && !was ? pop(f, 10 + i * 2) : on ? 1 : 0;
+    const lost = !on && was;
+    return (
+      <g key={id + i} transform={`translate(${x} ${y})`}>
+        <rect x={-13} y={-13} width={26} height={26} rx={5} fill="rgba(255,255,255,0.1)" stroke={lost ? COLORS.red : `${color}aa`} strokeWidth={3} />
+        {on ? <path d="M-8 0l6 6 11-13" stroke={color} strokeWidth={6} fill="none" strokeLinecap="round" transform={`scale(${k})`} /> : null}
+        {lost ? <path d="M-8 -8l16 16M8 -8l-16 16" stroke={COLORS.red} strokeWidth={5} strokeLinecap="round" opacity={0.6 + 0.4 * Math.sin(f / 4)} /> : null}
+      </g>
+    );
+  };
+  const nA = now.A.filter(Boolean).length;
+  const nB = now.B.filter(Boolean).length;
+  return (
+    <Panel title={`${GROUPS.A.short} ${nA} – ${nB} ${GROUPS.B.short}`} color={nA === nB ? COLORS.yellow : nA > nB ? COLORS.primeros : COLORS.ultimos} h={400}>
+      <text x={70} y={-178} fill={COLORS.primeros} fontFamily={TITLE_FONT} fontSize={20} textAnchor="middle">{GROUPS.A.short.slice(0, 6)}</text>
+      <text x={150} y={-178} fill={COLORS.ultimos} fontFamily={TITLE_FONT} fontSize={20} textAnchor="middle">{GROUPS.B.short.slice(0, 6)}</text>
+      {CHECKS.map((label, i) => {
+        const y = -148 + i * 34;
+        const hi = names.includes(label);
+        return (
+          <g key={label}>
+            {hi ? <rect x={-195} y={y - 16} width={390} height={32} rx={6} fill={COLORS.yellow} opacity={0.18 + 0.12 * Math.sin(f / 5)} /> : null}
+            <text x={-185} y={y + 8} fill={hi ? COLORS.yellow : "white"} fontFamily={TITLE_FONT} fontSize={24}>{label}</text>
+            {box("A", i, 70, y)}
+            {box("B", i, 150, y)}
+          </g>
+        );
+      })}
+    </Panel>
+  );
+};
+
+// Steps that appear one after another with arrows (names, up to 4)
+const Sequence = ({ title, names, color, icon }: { title: string; names: string[]; color: string; icon?: IconName }) => {
+  const f = useCurrentFrame();
+  const n = Math.max(1, names.length);
+  const gap = 400 / n;
+  return (
+    <Panel title={title} color={color}>
+      {names.map((label, i) => {
+        const at = 6 + i * 16;
+        const x = -200 + gap * (i + 0.5);
+        return (
+          <g key={i}>
+            <g transform={`translate(${x} -10) scale(${pop(f, at)})`}>
+              <circle r={42} fill={`${color}33`} stroke={color} strokeWidth={4} />
+              <text y={14} fill="white" fontFamily={TITLE_FONT} fontSize={40} textAnchor="middle">{i + 1}</text>
+            </g>
+            <text x={x} y={68} fill="white" fontFamily={TITLE_FONT} fontSize={Math.min(26, Math.floor((gap * 0.95) / (0.72 * Math.max(1, label.length))))} textAnchor="middle" opacity={pop(f, at + 4)}>{label}</text>
+            {i < n - 1 ? <path d={`M${x + 48} -10h${gap - 96}`} stroke={color} strokeWidth={5} markerEnd="" opacity={interpolate(f, [at + 8, at + 14], [0, 1], clamp)} /> : null}
+            {i < n - 1 ? <path d={`M${x + gap - 56} -20l10 10-10 10`} stroke={color} strokeWidth={5} fill="none" opacity={interpolate(f, [at + 8, at + 14], [0, 1], clamp)} /> : null}
+          </g>
+        );
+      })}
+      {icon ? (
+        <foreignObject x={-24} y={-108} width={48} height={48}>
+          <Icon name={icon} size={44} color={color} />
+        </foreignObject>
+      ) : null}
+    </Panel>
+  );
+};
+
+// Light meters: % of people with electricity on each island, with the goal line (count = [A, B], names[0] = goal %)
+const Power = ({ title, count, goal }: { title: string; count: [number, number]; goal: number }) => {
+  const f = useCurrentFrame();
+  const bar = (i: number) => {
+    const target = count[i];
+    const v = interpolate(f, [8 + i * 6, 44 + i * 6], [0, target], { ...clamp, easing: Easing.out(Easing.cubic) });
+    const color = i ? COLORS.ultimos : COLORS.primeros;
+    const x = i ? 70 : -70;
+    const H = 170;
+    const ok = v >= goal;
+    return (
+      <g key={i} transform={`translate(${x} 0)`}>
+        <rect x={-38} y={-95} width={76} height={H} rx={10} fill="rgba(255,255,255,0.1)" />
+        <rect x={-38} y={-95 + H * (1 - v / 100)} width={76} height={(H * v) / 100} rx={10} fill={color} />
+        <text y={-104} fill={ok ? COLORS.yellow : "white"} fontFamily={TITLE_FONT} fontSize={34} textAnchor="middle">{Math.round(v)}%</text>
+        <text y={102} fill={color} fontFamily={TITLE_FONT} fontSize={22} textAnchor="middle">{GROUPS[i ? "B" : "A"].short}</text>
+        <g transform={`translate(0 ${-95 + H * (1 - v / 100) - 4}) scale(${ok ? 1 + 0.15 * Math.sin(f / 3) : 0})`}>
+          <circle r={9} fill={COLORS.yellow} />
+        </g>
+      </g>
+    );
+  };
+  const gy = -95 + 170 * (1 - goal / 100);
+  return (
+    <Panel title={title} color={COLORS.yellow}>
+      {[bar(0), bar(1)]}
+      <line x1={-125} x2={150} y1={gy} y2={gy} stroke={COLORS.yellow} strokeWidth={4} strokeDasharray="12 8" />
+      <text x={-196} y={gy + 8} fill={COLORS.yellow} fontFamily={TITLE_FONT} fontSize={22} textAnchor="start">{goal}%</text>
+    </Panel>
+  );
+};
+
 export const FxPanel = ({ kind, names, side, count, title, icon, week = 0 }: { kind: FxKind; names?: string[]; side?: "A" | "B"; count?: [number, number] | [number]; title?: string; icon?: IconName; week?: number }) => {
   const color = side === "B" ? COLORS.ultimos : COLORS.primeros;
   const c2 = (count?.length === 2 ? count : undefined) as [number, number] | undefined;
+  if (kind === "checks") return <Checks week={week} names={names ?? []} />;
+  if (kind === "sequence") return <Sequence title={title ?? ""} names={names ?? []} color={side ? color : COLORS.yellow} icon={icon} />;
+  if (kind === "power") return <Power title={title ?? LABELS.fx.power} count={c2 ?? [0, 0]} goal={Number(names?.[0] ?? 75)} />;
   if (kind === "buttons") return <Buttons names={names ?? ["?", "?"]} count={c2 ?? [0, 0]} />;
   if (kind === "score") return <Score week={week} />;
   if (kind === "arrivals") return <Arrivals count={c2 ?? [0, 0]} color={color} />;

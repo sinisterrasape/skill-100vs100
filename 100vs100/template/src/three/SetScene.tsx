@@ -11,7 +11,7 @@ import { Birds, Fish } from "./Fauna";
 import { SetSky } from "./Sky";
 import { Kid } from "./Kid";
 import { goalVoxels } from "./goal";
-import { SceneObject, SCENE_EXTRA } from "./props";
+import { SceneObject, SCENE, SCENE_EXTRA } from "./props";
 import { GOAL } from "../story/config";
 import { shipVoxels } from "./ship";
 import type { Voxel } from "./voxels";
@@ -141,7 +141,7 @@ const buildSet = (spec: SetSpec) => {
   const emissive: Voxel[] = [];
   const time = spec.time ?? "day";
   const S = spec.set;
-  const grassy = ["meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom", "clinic", "workshop", "street", "powerhouse", "assembly"].includes(S);
+  const grassy = ["meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom", "clinic", "workshop", "street", "powerhouse", "assembly", "market", "camp", "pasture"].includes(S);
   const rocky = S === "cliff" || S === "cave" || S === "rocks";
   const jungle = S === "jungle";
   // ground
@@ -157,6 +157,11 @@ const buildSet = (spec: SetSpec) => {
       if (S === "lookout" && z < -3) continue; // the hilltop ends in a drop
       if (S === "river" && z <= -2 && z >= -4) {
         v.push({ x, y: -0.75, z, color: r() > 0.5 ? "#3d9be0" : "#358fd4" }); // stream
+        continue;
+      }
+      if (S === "paddy" && z > -11 && z < 4 && Math.abs(x) < 14) {
+        const dike = x % 5 === 0 || z % 5 === 0;
+        v.push({ x, y: dike ? -0.35 : -0.62, z, color: dike ? (r() > 0.5 ? "#7a5a3a" : "#6b4a2b") : spec.flooded ? (r() > 0.5 ? "#8a7550" : "#7d6a48") : r() > 0.5 ? "#6fb8d8" : "#62acd0" });
         continue;
       }
       const c = S === "palace"
@@ -326,7 +331,7 @@ const buildSet = (spec: SetSpec) => {
   }
   // ---- town sets (Exp 005) ----
   const obj = (id: string, x: number, z: number, k = 1, glow = false) => {
-    for (const [bx, by, bz, sx, sy, sz, c] of SCENE_EXTRA[id]()) {
+    for (const [bx, by, bz, sx, sy, sz, c] of (SCENE_EXTRA[id] ?? SCENE[id])()) {
       const vox = { x: x + bx * k, y: by * k, z: z + bz * k, sx: sx * k, sy: sy * k, sz: sz * k, color: c };
       if (glow && (c === "#ffb020" || c === "#ff6a00")) emissive.push(vox);
       else v.push(vox);
@@ -464,6 +469,46 @@ const buildSet = (spec: SetSpec) => {
     v.push({ x: -3.5, y: 1.75, z: -9.5, sx: 3.2, sy: 0.06, sz: 0.02, color: "#35d0e0" });
     v.push({ x: 6, y: 2, z: -10, sx: 0.15, sy: 4, sz: 0.15, color: "#bdbdbd" }, { x: 6.6, y: 3.6, z: -10, sx: 1.2, sy: 0.7, sz: 0.04, color: "#35d0e0" });
     v.push(...tree(-12, -8, 6), ...tree(12, -7, 7), ...bush(-10, 1), ...bush(10, 2));
+  }
+  // ---- Exp 007 (v2.5): market, rice paddy, tent camp, goat pasture ----
+  if (S === "market") {
+    // two rows of stalls with striped awnings, crates and a dirt plaza
+    for (const [x, z] of [[-7, -5], [-2.5, -6.5], [2.5, -6.5], [7, -5]] as const) obj("stall", x, z, 1.2);
+    for (const [x, z] of [[-9, 0], [9, 0.5], [-5, 2], [5.5, 2.5]] as const) v.push({ x, y: 0.4, z, sx: 0.8, sy: 0.8, sz: 0.8, color: "#b07a45" });
+    obj("barrel", -10.5, -3);
+    v.push(...tree(-13, -8, 6), ...tree(13, -8, 6), ...palm(-14, 1, 6), ...palm(14, 2, 7));
+  }
+  if (S === "paddy") {
+    // rice plants in the flooded terraces (bent and muddy after the storm)
+    for (let x = -12; x <= 12; x += 1.5) for (let z = -9; z <= 2; z += 1.5) {
+      if (Math.round(x) % 5 === 0 || Math.round(z) % 5 === 0 || r() < 0.2) continue;
+      v.push({ x, y: spec.flooded ? -0.3 : -0.1, z, sx: 0.14, sy: spec.flooded ? 0.35 : 0.8, sz: 0.14, color: spec.flooded ? "#8a8a3a" : r() > 0.4 ? "#7bc043" : "#a5d65a" });
+    }
+    v.push(...tree(-14, -12, 7), ...palm(14, -11, 7), ...bush(-14, 5), ...bush(13, 5));
+    v.push({ x: 0, y: 3, z: -16, sx: 30, sy: 6, sz: 2, color: "#3f8a3a" }); // hill behind
+  }
+  if (S === "camp") {
+    // rows of canvas tents, a washing line and the supplies from the ship
+    const tentAt: [number, number][] = [[-9, -6], [-5, -8], [-1, -6], [3, -8], [7, -6], [11, -8], [-11, -11], [-7, -12], [1, -12], [9, -12]];
+    for (const [x, z] of tentAt) obj("tent", x, z, 1.1);
+    v.push({ x: 0, y: 1.8, z: -2.5, sx: 9, sy: 0.04, sz: 0.04, color: "#e8e8e8" }, { x: -4.5, y: 0.9, z: -2.5, sx: 0.12, sy: 1.8, sz: 0.12, color: "#8a5a33" }, { x: 4.5, y: 0.9, z: -2.5, sx: 0.12, sy: 1.8, sz: 0.12, color: "#8a5a33" });
+    for (const [x, c] of [[-2.5, "#e63946"], [-0.8, "#35d0e0"], [1, "#ffd23f"], [2.8, "#f2f2f2"]] as const) v.push({ x, y: 1.4, z: -2.5, sx: 0.8, sy: 0.7, sz: 0.04, color: c });
+    v.push(...palm(-14, -2, 6), ...palm(14, -3, 7));
+  }
+  if (S === "pasture") {
+    // hillside meadow with a stone wall, a wooden pen and goats grazing
+    for (let x = -12; x <= 12; x += 1) v.push({ x, y: 0.35, z: -8, sx: 1, sy: 0.7, sz: 0.6, color: x % 2 ? "#8b8f94" : "#7d8186" });
+    for (const x of [6, 8, 10, 12]) v.push({ x, y: 0.5, z: -3, sx: 0.12, sy: 1, sz: 0.12, color: "#8a5a33" });
+    v.push({ x: 9, y: 0.75, z: -3, sx: 6, sy: 0.08, sz: 0.08, color: "#8a5a33" });
+    for (const [x, z, rot] of [[-6, -4, 0.4], [-9, -1, -0.8], [7, -5, 1.2], [10, -6, -0.3], [-3, -6, 2.2]] as const) {
+      const g = SCENE_EXTRA.goat();
+      for (const [bx, by, bz, sx, sy, sz, c] of g) {
+        const cx = Math.cos(rot), sn = Math.sin(rot);
+        v.push({ x: x + bx * cx + bz * sn, y: by, z: z - bx * sn + bz * cx, sx: Math.abs(sx * cx) + Math.abs(sz * sn), sy, sz: Math.abs(sz * cx) + Math.abs(sx * sn), color: c });
+      }
+    }
+    v.push(...tree(-13, -11, 6), ...tree(13, -11, 7), ...bush(-12, 3), ...bush(12, 4));
+    v.push({ x: 0, y: 4, z: -18, sx: 34, sy: 8, sz: 2, color: "#4a8f3c" });
   }
   // fire / torch flames handled as emissive (animated in render)
   return { v, emissive, time };

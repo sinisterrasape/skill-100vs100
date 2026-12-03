@@ -53,6 +53,7 @@ export const LABELS = {
   sweepTies: undefined as string | undefined,
   betThird: undefined as string | undefined,
   fx: {
+    power: "GENTE CON LUZ", // panel "power" (Exp 007)
     dinner: "CENA SERVIDA",
     fish: (n: number) => `PECES: ${n}`,
     raft: (pct: number) => `BALSA ${pct}%`,

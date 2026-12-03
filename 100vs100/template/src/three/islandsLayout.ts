@@ -79,6 +79,14 @@ export const setLocation = (k: IslandKey, set: SetId, shipOnHill: boolean): [num
       return [c[0] + 8, c[2] - 2];
     case "assembly":
       return [c[0] - 2, c[2] - 3];
+    case "market":
+      return [c[0] + 6, c[2] + 5];
+    case "paddy":
+      return [c[0] - 7, c[2] - 6];
+    case "camp":
+      return [c[0] - 1, c[2] + 6];
+    case "pasture":
+      return [c[0] - 9, c[2] + 3];
     default:
       return [c[0] - 1.4, c[2] - 7];
   }

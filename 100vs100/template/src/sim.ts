@@ -29,9 +29,13 @@ export const MAX_WEEK = 420;
 // Cada contador: key (su curva en STATS), icon, islas donde se ve, hideZero (solo si > 0), alert (en rojo).
 // Ejemplo: { key: "fever", icon: "fever", islands: ["A", "B"], hideZero: true, alert: true }
 // (references/ejemplo-experimento-005/sim.ts). Las curvas son (semana, valor).
-export type HudStat = { key: string; icon: IconName; islands: IslandId[]; hideZero?: boolean; alert?: boolean };
+export type HudStat = { key: string; icon: IconName; islands: IslandId[]; hideZero?: boolean; alert?: boolean; suffix?: string };
 export const HUD_STATS: HudStat[] = [];
 // Palacio u otra obra que crece en el mapa sobre GOAL_SPOT (0..1). Ejemplo: references/ejemplo-experimento-006/sim.ts.
+// Casillas que se ganan y se pierden (panel "checks" y GOAL kind "town" con max 10). Ejemplo completo:
+// references/ejemplo-experimento-007/sim.ts (CHECK_SPANS con [mesQueSeMarca, mesQueSePierde?]).
+export const CHECKS: readonly string[] = [];
+export const checksAt = (_id: IslandId, _week: number): boolean[] => CHECKS.map(() => false);
 export const palaceAt = (_id: IslandId, _week: number) => 0;
 const STATS: Record<string, Record<IslandId, [number, number][]>> = {};
 const interpStat = (k: [number, number][], week: number) => {
@@ -52,6 +56,9 @@ export const statAt = (key: string, id: IslandId, week: number) => Math.round(in
 export type TownState = {
   houses: number; stone: number; ruined: number; dock: boolean; clinic: boolean; lights: boolean;
   turbine: boolean; antenna: boolean; filter: boolean; dirty: boolean; sick: number;
+  // opcionales (Exp 007): tiendas de campaña, granero, mercado, escuela, camino, arrozales, inundación y nº de norias
+  tents?: number; granary?: boolean; market?: boolean; school?: boolean; road?: boolean; paddies?: number; flooded?: boolean;
+  turbines?: number;
 };
 export const townAt = (id: IslandId, week: number): TownState => ({
   houses: Math.max(4, Math.round(progressAt(id, week) / 9)), stone: 0, ruined: 0, dock: false, clinic: false,

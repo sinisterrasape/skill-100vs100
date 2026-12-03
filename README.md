@@ -12,7 +12,29 @@ y úsala en Claude Code con `/100vs100`.
 Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH. Opcional: `piper-tts`
 (respaldo de voz local) con su modelo de voz descargado aparte.
 
-## Versión 2.4 (actual)
+## Versión 2.5 (actual)
+
+Lo aprendido en el *Experimento 007* («100 de pueblo vs 100 de ciudad construyen una ciudad», remake de un vídeo de YouTube):
+
+- Meta de **casillas** (checklist de 10 que se gana y se pierde): `CHECKS` y `checksAt` en `sim.ts`, barra y gráfico en
+  escalones, y panel `checks` con las dos islas lado a lado (las casillas nuevas aparecen, las perdidas parpadean en rojo).
+- Decorados `market` (puestos con toldo), `paddy` (arrozal en terrazas; `flooded` tras la tormenta), `camp` (campamento de
+  tiendas) y `pasture` (prado con cabras y corral).
+- El pueblo del mapa dibuja tiendas de campaña mientras no hay casas, arrozales, granero, mercado, escuela, camino y
+  varias norias (`TownState` ampliado).
+- Vestuario: sombrero de paja (`hat`), delantal (`apron`) y cinturón de herramientas (`toolbelt`), también en la ficha.
+- Objetos de mano (azadón, cayado, bobina, tiza, saco de café, anzuelo) y de suelo (cabra, carretilla, polea, molde y
+  ladrillos, puesto de mercado, dinamo, noria, arroz, pizarra con computadora, tabla de reglas, víveres, ventana).
+- Paneles `sequence` (pasos con flechas) y `power` (medidores de luz con la línea de meta); contadores del HUD con
+  sufijo (`suffix: "%"`).
+- `numM()` para «veintiún mundos» / «treinta y un mundos» y `scripts/tune.ts` + `scripts/diag.ts` en el ejemplo.
+- `scripts/revisar_numeros.py`: revisa la narración antes del máster (un/una/uno, «noventa y uno de cada cien»,
+  cifras sin pasar a palabras, tildes frecuentes y dobles espacios).
+- Panel `sequence`: el tamaño de las etiquetas se ajusta al hueco, para que 4 pasos no se monten.
+- `tempos.py` ya no se cae en la consola de Windows al imprimir hindi, árabe o japonés (salida en UTF-8).
+- Ejemplo completo en `100vs100/references/ejemplo-experimento-007/`.
+
+## Versión 2.4
 
 Lo aprendido en el *Experimento 006* («100 en Democracia vs 100 con un Rey», remake de un vídeo de YouTube):
 

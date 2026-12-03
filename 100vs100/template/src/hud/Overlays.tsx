@@ -174,6 +174,11 @@ export const FichaCard = ({ ficha }: { ficha: Ficha }) => {
         {look.guard ? <div style={{ position: "absolute", left: 16, top: 6, width: 78, height: 26, background: "#8d969f", borderRadius: "30px 30px 4px 4px" }} /> : null}
         {look.guard ? <div style={{ position: "absolute", left: 48, top: -4, width: 14, height: 18, background: look.guard }} /> : null}
         {look.crown ? <div style={{ position: "absolute", left: 18, top: 0, width: 74, height: 22, background: look.crown, clipPath: "polygon(0 100%,0 20%,18% 55%,33% 0,50% 55%,67% 0,82% 55%,100% 20%,100% 100%)" }} /> : null}
+        {(look.pattern === "plaid" && look.pattern2) ? <div style={{ position: "absolute", left: 12, top: 88, width: 86, height: 40, borderRadius: 6, backgroundImage: `repeating-linear-gradient(90deg, ${look.pattern2}aa 0 8px, transparent 8px 18px), repeating-linear-gradient(0deg, ${look.pattern2}aa 0 8px, transparent 8px 18px)` }} /> : null}
+        {look.apron ? <div style={{ position: "absolute", left: 30, top: 92, width: 50, height: 36, background: look.apron, borderRadius: "6px 6px 0 0" }} /> : null}
+        {look.hood ? <div style={{ position: "absolute", left: 8, top: 82, width: 94, height: 12, background: look.shirt, filter: "brightness(0.8)", borderRadius: 6 }} /> : null}
+        {look.hat ? <div style={{ position: "absolute", left: 0, top: 20, width: 110, height: 9, background: look.hat, borderRadius: 4 }} /> : null}
+        {look.hat ? <div style={{ position: "absolute", left: 24, top: 0, width: 62, height: 24, background: look.hat, borderRadius: "10px 10px 2px 2px", borderBottom: "5px solid #8a5a33" }} /> : null}
       </div>
       <div>
         <div style={{ color, fontFamily: TITLE_FONT, fontSize: 48, lineHeight: 1 }}>{look.name}</div>

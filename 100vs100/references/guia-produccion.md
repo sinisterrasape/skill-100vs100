@@ -62,6 +62,7 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
 
 - Revisa la ortografía y la concordancia de los números escritos con `num()` **antes** de `npm run master`:
   corregir una frase después obliga a regenerar voz, línea de tiempo, audio y el render completo.
+  Después de `npm run guion`, ejecuta `python scripts/revisar_numeros.py` (v2.5) y lee la narración entera una vez.
 
 ## Problemas conocidos y su solución
 

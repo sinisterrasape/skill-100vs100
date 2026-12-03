@@ -1,4 +1,4 @@
-# Guía del guion (guion.ts y short.ts) · v2.4
+# Guía del guion (guion.ts y short.ts) · v2.5
 
 El vídeo entero se dibuja a partir de una lista de **beats**. Cada beat es una frase del narrador junto
 con todo lo que se ve mientras la dice. La duración de cada beat la marca su voz, o `hold` si es más
@@ -106,6 +106,16 @@ Decorados de la v2.4 (Exp 006):
 - `assembly`: asamblea al aire libre con bancos de troncos en semicírculo, atril, urna, tablero de votos y
   bandera.
 
+Decorados de la v2.5 (Exp 007):
+- `market`: plaza de tierra con puestos de toldo rojo y blanco, fruta, cajas y barril.
+- `paddy`: arrozal en terrazas con agua y bordos; con `flooded` el agua sale marrón y las plantas, dobladas.
+- `camp`: campamento de tiendas de lona con tendedero (la gente que aún no tiene casa).
+- `pasture`: prado con muro de piedra, corral y cabras pastando (pastor).
+
+Con `GOAL.kind = "town"`, el mapa de la v2.5 dibuja además (campos opcionales de `TownState`): `tents` (tiendas
+mientras no hay casas), `paddies` (arrozales, marrones con `flooded`), `granary`, `market`, `school`, `road` y
+`turbines` (número de norias).
+
 El mapa también puede mostrar una obra que crece sobre `GOAL_SPOT` (libre si la meta es un barco):
 `palaceAt(isla, semana)` en `sim.ts` devuelve 0..1 y `three/palace.ts` la dibuja en vóxeles (muros,
 torreón, tejado rojo, torres desde 0,5 y bandera desde 0,8). En la plantilla `palaceAt` devuelve 0.
@@ -164,6 +174,9 @@ juan: { name: "JUAN", island: "B", shirt: "#3a86c8", pants: "#2d3b55", hair: "#1
 | `crown`, `cape` | Corona con puntas y gemas, capa con ribete de armiño (v2.4) |
 | `sash` | Banda en diagonal (cargo electo, jefe de la asamblea) |
 | `guard` | Peto y casco con cresta de guardia (color del metal) |
+| `hat` | Sombrero de paja de ala ancha (color) (v2.5) |
+| `apron` | Delantal de barista o cocina (color) |
+| `toolbelt` | Cinturón con herramientas colgando (color) |
 
 **Si el narrador describe la ropa o el aspecto de alguien, tiene que verse.** «Camisa a cuadros y pantalón
 de campana» → `pattern: "plaid"`, `flare: true`, y un `chips` con esas prendas en ese beat. Si falta una
@@ -211,6 +224,8 @@ coconut, spear, axe, hammer, fish, torch, sign, book, rod, basket, log, stone, b
 plank, baby, bottle, seed, phone (celular grande, legible en plano medio), charger.
 v2.3: mug (taza de café), rope, flask (matraz), wrench, cable, stetho, thermo (termómetro), clipboard, pot.
 v2.4: ballot (papeleta), scroll (pergamino/decreto), shell (almeja), fan (abanico real), whip (látigo).
+v2.5: hoe (azadón), crook (cayado de pastor), coil (bobina de dinamo), chalk (tiza), beans (saco de café),
+hook (caña corta con anzuelo grande).
 
 Sustituye al objeto que trae la pose. Si hace falta uno nuevo, añádelo en `three/props.tsx` (`HELD`): las
 herramientas largas se dibujan hacia `-y`, prolongando el brazo más allá de la mano.
@@ -227,6 +242,12 @@ stonehouse, woodhut, herbs, jars, coffeepot, blocks, stakes, pipe, generator, si
 
 v2.4: ballotbox (urna), throne (trono), granary (granero), podium (atril), canoe (canoa), shellpile
 (montón de almejas), quarantine (cordón de cuarentena).
+
+v2.5: goat (cabra), wheelbarrow (carretilla), pulley (polea en trípode), brickmold (mesa con molde de ladrillos),
+bricks (pila de ladrillos), stall (puesto de mercado), dynamo, noria (rueda de agua con generador), rice (matas de
+arroz), chalkpc (pizarra con una computadora dibujada), rulesboard (tabla de reglas escritas), supplies (víveres
+del barco), window (pared con ventana, para «mirar por la ventana»). `tent` y `barrel` ya se pueden usar también
+dentro de los constructores de decorados (`obj()` busca en `SCENE` y `SCENE_EXTRA`).
 
 Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
 
@@ -275,11 +296,20 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
     ajusta solo, pero una línea larga queda ilegible.
   - `palaceShip`: siluetas de palacio y barco a escala (raíz del coste); `count: [palacio, barco]`.
 
+  Paneles de la v2.5 (Exp 007):
+  - `checks`: las 10 casillas de las dos islas en el mes del beat (`CHECKS` y `checksAt` en `sim.ts`); las que se
+    marcan en ese beat aparecen con un salto, las que se pierden llevan una X roja parpadeante; `names` resalta
+    filas (p. ej. `["GRANERO"]`). Sin `names` sirve de marcador («seis a seis»).
+  - `sequence`: pasos numerados que aparecen uno tras otro con flechas (`names`, hasta 4; `fxSide` da el color).
+    Útil para «primero una polea, luego una carretilla…» o «falla, desarma, repite».
+  - `power`: dos medidores verticales de % con la línea de meta (`count: [A, B]`, `names: ["75"]`).
+
   Los números de `bars`, `counter` y el HUD usan formato español (punto de miles, coma decimal: `fmtNum`).
 
   Para uno nuevo, añádelo en `hud/Fx.tsx`, en `FxKind` y en `LABELS.fx`.
 - **Contadores en el HUD (genéricos desde v2.3):** junto a la barra de cada isla van los contadores de
-  `HUD_STATS` en `sim.ts`: `{ key, icon, islands, hideZero?, alert? }`, con su curva en `STATS[key]`.
+  `HUD_STATS` en `sim.ts`: `{ key, icon, islands, hideZero?, alert?, suffix? }`, con su curva en `STATS[key]`
+  (`suffix: "%"` desde la v2.5, p. ej. «% de gente con luz»).
   Ejemplo: enfermos con fiebre en `references/ejemplo-experimento-005/sim.ts`. El `sim.ts` del Exp 004
   usa el formato antiguo `{ kids, phone }`: pásalo a la lista si lo reutilizas.
 - **`mark`:** efecto sobre un personaje, `{ id, kind }`:
@@ -370,7 +400,18 @@ color de cada bando.
 
 **Números en la narración:** escríbelos con `num()` desde `SWEEP_STATS` para que nunca se desfasen. Ojo
 al género: «cincuenta y uno casas» es una errata que se coló hasta el render final del Exp 005; usa
-`numF()` (uno → una) delante de sustantivos femeninos.
+`numF()` (uno → una) delante de sustantivos femeninos y `numM()` (uno → un, veintiuno → veintiún) delante de
+masculinos: «veintiún mundos», «treinta y un mundos». Revisa también los textos fijos («en el mes
+cincuenta y dos», «doscientos setenta y cinco») con `scripts/revisar_numeros.py` (v2.5) antes del máster.
+Excepción: delante de «de cada», «de los»… el número es pronombre y va entero: «noventa y **uno** de cada cien
+mundos», así que ahí usa `num()`, no `numM()`. En el Exp 007 se coló «noventa y un de cada cien» hasta la
+prueba; el revisor ya lo detecta. Lee además la narración completa (`public/audio/guion.json`) una vez antes del
+máster: el script solo encuentra los patrones que conoce.
+
+**Meta de casillas (v2.5, Exp 007):** si la historia es «marcar una lista de requisitos», usa `GOAL.kind = "town"`
+con `max: 10, min: 0` y haz que `progressAt` devuelva el número de casillas de `checksAt` (escalones). Cada casilla
+es una lista de tramos `[mes en que se marca, mes en que se pierde?]`, así puede perderse con una tormenta y
+recuperarse. El marcador de fin de año (`score`) y el gráfico leen lo mismo.
 
 **`config.ts`, resto de valores:**
 - `GROUPS.A/B`: short, island, hundred.
@@ -413,3 +454,8 @@ al género: «cincuenta y uno casas» es una errata que se coló hasta el render
 - **Variantes en el barrido:** `computeSweep()` puede correr el mismo modelo con otra regla (rey listo,
   asambleas dobles) y dar sus propias cifras para el epílogo.
 - **`crouch` con casco:** visto de frente tapa la cara; para «mide con una cuerda» usa `hold` + `rope`.
+- **El mismo personaje en dos vidas (Exp 007):** además de la ropa, dale a cada versión un objeto que la cuente
+  (azadón/taza de café, cinturón de carpintero/overol de técnico, cayado/celular) y preséntala con su `ficha`.
+- **Cifras que deben cuadrar entre sí:** en una meta de casillas, revisa que el marcador narrado («seis a seis
+  al final del año cuatro») sale de `checksAt`; en el Exp 007 el primer borrador contaba dos veces el centro de
+  salud del pueblo.

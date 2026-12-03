@@ -3,7 +3,7 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.4 · generador de formato
+# 100vs100 · v2.5 · generador de formato
 
 **Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
 - Estructura y ritmo de los beats.
@@ -63,6 +63,7 @@ ENCUESTA INICIAL — 100vs100
   | Fundar una ciudad o civilización | `city` | 9 edificios que van apareciendo |
   | Sobrevivir o extinguirse primero | `population` | La gente que camina por la isla disminuye con la población |
   | Ciudad que crece en habitantes | `town` | Casas, muelle, clínica, farolas… dibujadas según `townAt` (Exp 005) |
+  | Marcar una lista de requisitos | `town` + `progressAt` = casillas | Checklist de 10 que se gana y se pierde (`checksAt`, panel `checks`; Exp 007) |
 
   Si el reto no encaja en ninguno, añade un tipo nuevo en `three/goal.ts`.
 - **Personajes (3):** no hay límite de número y la diversidad es total: cualquier género, altura (`height`),
@@ -99,8 +100,9 @@ ENCUESTA INICIAL — 100vs100
 5. **Variedad de escenarios (lo pidió el usuario).** Usa toda la isla: además de playa, cabaña y fogata hay
    selva, río, cueva, mirador, poblado, huerto, rocas, naufragio, escuela y cocina, y desde la v2.3
    clínica, muelle, taller, calle, cantera y central eléctrica, y desde la v2.4 palacio (`palace`, crece con
-   `hull`) y asamblea al aire libre (`assembly`, con urna). Ninguna combinación decorado + isla más de
-   ~9 veces en 12 min (el Exp 005 usó 18 decorados y el Exp 006, 20). Cada plano lleva además su apoyo visual (chip,
+   `hull`) y asamblea al aire libre (`assembly`, con urna), y desde la v2.5 mercado, arrozal, campamento de
+   tiendas y prado con cabras. Ninguna combinación decorado + isla más de ~9 veces en 12 min (el Exp 005 usó
+   18 decorados, el Exp 006, 20 y el Exp 007, 25). Cada plano lleva además su apoyo visual (chip,
    panel, ficha o rótulo). Si no basta, crea decorados nuevos.
 7. **Toño, personaje fijo del canal.** Sale en cada vídeo con un cameo corto (gorra roja, gafas, bigote),
    vestido del bando de cada isla.
@@ -132,7 +134,13 @@ Antes de escribir, lee las guías:
 - `references/guia-produccion.md`: comandos, tiempos, problemas conocidos y verificación.
 
 Ejemplos:
-- `references/ejemplo-experimento-006/` (**el más reciente**, Democracia vs Rey, 11:36 y 156 beats):
+- `references/ejemplo-experimento-007/` (**el más reciente**, Pueblo vs Ciudad): las mismas 100 personas
+  criadas en sitios distintos, meta de **10 casillas** en meses (`CHECKS`/`checksAt`, panel `checks`), contadores
+  de habitantes y % de luz en el HUD, tiendas que se convierten en casas en el mapa, cada personaje con dos vidas
+  (agricultora/barista, carpintero/técnico, pastor/informático) y modelo de 100 mundos por meses con barrido de
+  un parámetro (cuánto hay que saber) e isla mixta, ajustado con `tune.ts`. Parte de él si el vídeo compara
+  dos orígenes o formas de vida que construyen lo mismo.
+- `references/ejemplo-experimento-006/` (Democracia vs Rey, 11:36 y 156 beats):
   dos sistemas de gobierno con las mismas 100 personas, semanas como unidad, palacio que crece en el mapa
   y en el HUD (`palaceAt`), corona/capa/banda/casco de guardia, paneles `ration`, `vote`, `compare` y
   `palaceShip`, fichas con barras (`stats`), apuesta con tercera opción (`betThird`), barrido con variantes

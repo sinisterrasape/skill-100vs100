@@ -10,7 +10,9 @@ export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist"
   // town sets (Exp 005): clinic, pier, workshop, town street, stone quarry, water-wheel power plant
   | "clinic" | "dock" | "workshop" | "street" | "quarry" | "powerhouse"
   // Exp 006: king's palace courtyard (hull = how built the palace is) and open-air assembly with ballot box
-  | "palace" | "assembly";
+  | "palace" | "assembly"
+  // Exp 007 (v2.5): market stalls, flooded rice paddy, tent camp, goat pasture
+  | "market" | "paddy" | "camp" | "pasture";
 export type TimeOfDay = "day" | "dusk" | "night";
 export type Pose =
   | "stand" | "talk" | "point" | "carry" | "lie" | "sit" | "work" | "shake" | "climb" | "cheer" | "hold" | "walk" | "deny"
@@ -22,7 +24,9 @@ export type PropId =
   | "stone" | "bowl" | "shovel" | "flag" | "saw" | "plank" | "baby" | "bottle" | "seed" | "phone" | "charger"
   | "mug" | "rope" | "flask" | "wrench" | "cable" | "stetho" | "thermo" | "clipboard" | "pot"
   // Exp 006
-  | "ballot" | "scroll" | "shell" | "fan" | "whip";
+  | "ballot" | "scroll" | "shell" | "fan" | "whip"
+  // Exp 007: hoe, shepherd crook, copper coil (dynamo), chalk, bag of coffee beans, fishing hook line
+  | "hoe" | "crook" | "coil" | "chalk" | "beans" | "hook";
 // objects placed on the ground of a close-up set (see three/props.tsx)
 export type SceneObjId =
   | "grave" | "tent" | "crate" | "fishpile" | "cocopile" | "woodpile" | "rockpile" | "campfire" | "well" | "crop"
@@ -31,7 +35,9 @@ export type SceneObjId =
   | "lamp" | "lampOff" | "pole" | "poleDown" | "stove" | "latrine" | "antenna" | "filter" | "fusebox" | "rubble"
   | "stonehouse" | "woodhut" | "herbs" | "jars" | "coffeepot" | "blocks" | "stakes" | "pipe" | "generator" | "sickbed" | "alarm" | "crossflag"
   // Exp 006
-  | "ballotbox" | "throne" | "granary" | "podium" | "canoe" | "shellpile" | "quarantine";
+  | "ballotbox" | "throne" | "granary" | "podium" | "canoe" | "shellpile" | "quarantine"
+  // Exp 007
+  | "goat" | "wheelbarrow" | "pulley" | "brickmold" | "bricks" | "stall" | "dynamo" | "noria" | "rice" | "chalkpc" | "rulesboard" | "supplies" | "window";
 export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
 // any key of CAST in cast.ts (as many named characters as the story needs)
 export type CharId = string;
@@ -60,6 +66,7 @@ export type SetScene = {
   dirty?: boolean; // river/powerhouse/dock: green, murky water
   ruined?: boolean; // street: houses knocked down by the storm
   lit?: boolean; // street/dock/powerhouse/clinic: street lights on
+  flooded?: boolean; // paddy: flooded by the storm (v2.5)
   stone?: boolean; // street/village: stone houses (default: stone on A, wood on B)
 };
 export type CardScene = { kind: "card"; title: string; sub?: string; tone?: "dark" | "red" | "gold" };
@@ -89,7 +96,10 @@ export type FxKind = "dinner" | "fish3" | "raft" | "tide" | "fishLost" | "deadPh
   | "buttons" | "score" | "arrivals" | "counter" | "bars" | "filter" | "fuse" | "quiz"
   // Exp 006: ration (two plates, count = [left, right] portions) · vote (ballot box + tally; names = candidates, count = votes)
   //   compare (two lives side by side: names = [left text, right text], fxTitle) · palaceShip (palace vs ship size; count = [palace, ship] worker-weeks)
-  | "ration" | "vote" | "compare" | "palaceShip";
+  | "ration" | "vote" | "compare" | "palaceShip"
+  // Exp 007 (v2.5): checks (the 10 town boxes of both islands, read from checksAt in sim.ts; names = boxes to flash)
+  //   sequence (names appear one after another with arrows) · power (two light meters with the 75 % goal line, count = [A, B])
+  | "checks" | "sequence" | "power";
 // Effect drawn on a character in a close-up
 export type Mark = { id: CharId; kind: "injury" | "tremble" | "dizzy" | "angry" };
 

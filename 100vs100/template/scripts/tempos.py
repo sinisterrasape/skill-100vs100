@@ -8,6 +8,8 @@ ejecutar `npm run entrega`: solo se regeneran las frases cambiadas. Por encima d
 """
 import json
 import sys
+
+sys.stdout.reconfigure(encoding="utf-8")  # consola de Windows (cp1252): hindi, árabe, japonés…
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))

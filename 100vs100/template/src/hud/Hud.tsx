@@ -8,11 +8,11 @@ import { useTall } from "./layout";
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 // One side of the competitive progress bar
-type Extra = { icon: IconName; value: number; alert?: boolean };
+type Extra = { icon: IconName; value: number; alert?: boolean; suffix?: string };
 const Pill = ({ e, color }: { e: Extra; color: string }) => (
   <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "2px 10px 2px 6px", borderRadius: 10, background: "rgba(255,255,255,0.1)", border: `2px solid ${e.alert ? "#ff6b6b" : color}88` }}>
     <Icon name={e.icon} size={24} color={e.alert ? "#ff8a8a" : color} />
-    <span style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 24, minWidth: 30 }}>{String(e.value).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}</span>
+    <span style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 24, minWidth: 30 }}>{String(e.value).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}{e.suffix ?? ""}</span>
   </div>
 );
 const Race = ({ label, value, color, flip, extras = [] }: { label: string; value: number; color: string; flip?: boolean; extras?: Extra[] }) => (
@@ -51,7 +51,7 @@ const extrasFor = (id: "A" | "B", week: number): Extra[] => {
     if (!s.islands.includes(id)) continue;
     const v = statAt(s.key, id, week);
     if (s.hideZero && v <= 0) continue;
-    out.push({ icon: s.icon, value: v, alert: s.alert });
+    out.push({ icon: s.icon, value: v, alert: s.alert, suffix: s.suffix });
   }
   return out;
 };
