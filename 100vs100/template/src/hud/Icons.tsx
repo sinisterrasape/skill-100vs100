@@ -2,7 +2,8 @@
 export type IconName =
   | "fire" | "people" | "vote" | "crown" | "fish" | "plate" | "swap" | "trophy" | "down" | "palm" | "boat"
   | "wave" | "stone" | "radio" | "ruler" | "log" | "warning" | "storm" | "mountain" | "list" | "check"
-  | "pencil" | "hand" | "x" | "clock" | "dizzy" | "hide" | "lock";
+  | "pencil" | "hand" | "x" | "clock" | "dizzy" | "hide" | "lock"
+  | "phone" | "nosignal" | "baby" | "school" | "hammer" | "grave" | "house" | "heart";
 
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -78,6 +79,24 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
   dizzy: <path {...S} d="M16 16a2 2 0 1 1 3 0 5 5 0 0 1-8 1 7 7 0 0 1 12-5 9 9 0 0 1-3 13 11 11 0 0 1-14-6" />,
   hide: <path {...S} d="M3 16c4-6 9-8 13-8s9 2 13 8c-4 6-9 8-13 8s-9-2-13-8zM5 27 27 5M13 16a3 3 0 0 1 3-3" />,
+  phone: (
+    <g {...S}>
+      <rect x="9" y="3" width="14" height="26" rx="3" />
+      <path d="M14 25h4M12 9l8 10M20 9l-8 10" />
+    </g>
+  ),
+  nosignal: <path {...S} d="M5 26v-2M10 26v-6M15 26v-10M20 26V12M25 26V8M4 6l24 22" />,
+  baby: (
+    <g {...S}>
+      <circle cx="16" cy="11" r="6" />
+      <path d="M8 28c0-6 3-10 8-10s8 4 8 10M14 11h.5M18 11h.5M16 5c1-2 3-2 3 0" />
+    </g>
+  ),
+  school: <path {...S} d="M3 12 16 6l13 6-13 6zM9 15v7c4 3 10 3 14 0v-7M28 12v8" />,
+  hammer: <path {...S} d="M17 15 6 26l-2-2 11-11M13 7l6-3 9 9-3 4-4-4-3 2-4-4z" />,
+  grave: <path {...S} d="M9 28V11a7 7 0 0 1 14 0v17M5 28h22M16 12v8M13 15h6" />,
+  house: <path {...S} d="M4 15 16 5l12 10M7 13v14h18V13M13 27v-7h6v7" />,
+  heart: <path {...S} fill="currentColor" d="M16 27S4 20 4 12a6 6 0 0 1 12-2 6 6 0 0 1 12 2c0 8-12 15-12 15z" />,
   lock: (
     <g {...S}>
       <rect x="7" y="14" width="18" height="13" rx="2" />

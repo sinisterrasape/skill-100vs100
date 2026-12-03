@@ -180,7 +180,7 @@ def write_srt(path: Path, items: list[tuple[float, float, str]], code: str):
 SEM = asyncio.Semaphore(6)
 
 
-PIPER_DIR = Path(os.environ.get("PIPER_VOICES", "C:/Users/jasin/tools/piper-voices"))
+PIPER_DIR = Path(os.environ.get("PIPER_VOICES", str(Path.home() / "tools" / "piper-voices")))
 _piper_cache = {}
 
 

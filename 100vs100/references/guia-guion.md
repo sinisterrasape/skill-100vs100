@@ -72,6 +72,25 @@ largo. Los tipos exactos están en `template/src/story/types.ts`; el ejemplo com
 - `build`: la meta en construcción, sea barco, torre o ciudad (sigue a `GOAL`), al progreso `hull` (0 a 1).
 - `field`: terreno libre de hierba, para cualquier acción.
 
+**Decorados añadidos en el Exp 004 (v2.2).** Repártelos por toda la isla para que el vídeo no se haga monótono:
+- `jungle`: selva con árboles, lianas y fruta.
+- `river`: río con cascada al fondo, rocas en las orillas y piedras para cruzar.
+- `cave`: arco de roca con la boca oscura detrás y una antorcha.
+- `lookout`: cima de la colina con mástil, montón de piedras y la isla abajo (vigilar, buscar señal).
+- `village`: poblado con valla (4 casas en la isla A, 7 en la B; tejados según el lado).
+- `garden`: huerto con hileras de cultivo, valla y espantapájaros.
+- `rocks`: rocas de la costa con pozas de marea, mar y peces (pesca).
+- `wreck`: casco roto del barco hundido en la arena, cajas, maletas y una mochila (día 1).
+- `classroom`: árbol grande de sombra, bancos de tronco y una pizarra (aprender, niños).
+- `kitchen`: secaderos de pescado, vasijas, horno humeante y cocos, junto al mar.
+
+Cada decorado tiene su sitio en el minimapa (`setLocation` en `three/islandsLayout.ts`). Si añades uno nuevo:
+constructor en `three/SetScene.tsx`, id en `SetId` (`story/types.ts`) y su caso en `setLocation`.
+
+**Regla de variedad:** ninguna combinación `set` + `island` debería repetirse más de ~6 veces en un vídeo de
+9 min. Cuenta las combinaciones antes de presentar el guion. Con la pose `climb` fuera de los decorados
+`ship`/`build`, aparece sola una palmera para trepar.
+
 **Resto de campos:**
 - `time`: `day`, `dusk` o `night`. Todas las horas llevan cielo con sol, luna, estrellas y nubes, y las
   noches están iluminadas para leerse bien.
@@ -105,6 +124,18 @@ juan: { name: "JUAN", island: "B", shirt: "#3a86c8", pants: "#2d3b55", hair: "#1
 | `beard`, `glasses` | Sí o no |
 | `skin` | Cualquier tono |
 | `country` y `flag` | Nacionalidad; salen en la ficha (2 o 3 colores de la bandera, de arriba abajo) |
+| `pattern` + `pattern2` | Camisa a cuadros (`plaid`) o a rayas (`stripes`) y color del dibujo |
+| `hood` | Sudadera con capucha, bolsillo y cordones |
+| `shoes` | Color de zapatos (p. ej. tenis blancos `#f5f5f5`) |
+| `flare` | Pantalón de campana (años 70) |
+| `bag` | Color de una tote bag colgada |
+| `sidePart`, `mustache` | Raya al lado y bigote |
+| `collar` | Color del cuello de la camisa |
+| `noCrew` | No sube al barco final (bebés, personajes que murieron) |
+
+**Si el narrador describe la ropa o el aspecto de alguien, tiene que verse.** «Camisa a cuadros y pantalón
+de campana» → `pattern: "plaid"`, `flare: true`, y un `chips` con esas prendas en ese beat. Si falta una
+prenda o un rasgo, añádelo a `KidLook` en `three/Kid.tsx`.
 
 - Los ids son libres y se usan en `cast: [{ id: "juan" }]`.
 - El barco usa como tripulación a los personajes de cada isla.
@@ -139,7 +170,7 @@ enfadado, `sick` triste…). Ponla siempre en los momentos emotivos.
 ### Objeto en la mano (`prop`)
 
 coconut, spear, axe, hammer, fish, torch, sign, book, rod, basket, log, stone, bowl, shovel, flag, saw,
-plank, baby, bottle, seed.
+plank, baby, bottle, seed, phone (celular grande, legible en plano medio), charger.
 
 Sustituye al objeto que trae la pose. Si hace falta uno nuevo, añádelo en `three/props.tsx` (`HELD`): las
 herramientas largas se dibujan hacia `-y`, prolongando el brazo más allá de la mano.
@@ -149,7 +180,7 @@ herramientas largas se dibujan hacia `-y`, prolongando el brazo más allá de la
 `{ id, x, z, rot?, s?, text? }`. Con `text` se escribe en pancartas y carteles.
 
 grave, tent, crate, fishpile, cocopile, woodpile, rockpile, campfire, well, crop, banner, cradle, bed,
-table, tower, house, wall, flagpole, barrel, boat.
+table, tower, house, wall, flagpole, barrel, boat, phone, palm.
 
 Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
 
@@ -157,7 +188,8 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
 
 - **`chips`:** hasta 3 fichas con icono a la izquierda.
   - Iconos: fire, people, vote, crown, fish, plate, swap, trophy, down, palm, boat, wave, stone, radio,
-    ruler, log, warning, storm, mountain, list, check, pencil, hand, x, clock, dizzy, hide, lock.
+    ruler, log, warning, storm, mountain, list, check, pencil, hand, x, clock, dizzy, hide, lock, phone,
+    nosignal, baby, school, hammer, grave, house, heart.
   - **No uses emojis**: salen vacíos. Si falta un icono, dibújalo como SVG en `hud/Icons.tsx`.
 - **`ficha`:** carnet del personaje, `{ id, line1, line2 }`, con la nacionalidad si la tiene. Úsala la
   primera vez que aparece cada personaje con nombre y cuando se diga un dato suyo.
@@ -167,8 +199,16 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
   - `raft`: cañas que forman una balsa.
   - `tide`: la marea, con marcas de conteo en una piedra.
   - `fishLost`: una ola se lleva las reservas.
+  - `deadPhone`: celular sin batería y sin señal.
+  - `babyNames`: tarjetas de nacimientos con los nombres de `names: [...]` (en filas si son varios);
+    `fxSide: "A" | "B"` elige el color del lado.
+  - `school`: barras de años de escuela de A y B.
+  - `workers`: contador de gente que sabe un oficio; `count: [desde, hasta]` anima el número.
 
   Para uno nuevo, añádelo en `hud/Fx.tsx`, en `FxKind` y en `LABELS.fx`.
+- **Contadores en el HUD:** junto a la barra de cada isla pueden ir contadores vivos de niños (`kids`) o de
+  gente mirando el celular (`phone`). Se activan en `HUD_STATS` de `sim.ts` y su curva semanal va en
+  `STATS` (ejemplo en `references/ejemplo-experimento-004/sim.ts`).
 - **`mark`:** efecto sobre un personaje, `{ id, kind }`:
   - `injury`: lesión; la cámara se aleja sola.
   - `tremble`: temblor.
@@ -241,8 +281,9 @@ export const GOAL = { kind: "tower", label: "ALTURA DE LA TORRE", unit: "%", max
 - `SAIL_WEEK` solo se usa con barco. `MAX_WEEK` es el final del gráfico.
 - `HILL_WEEKS` (en `three/islandsLayout.ts`) solo se usa si el barco de B sube a la colina.
 - `simulateIsland` es el modelo de los 100 experimentos. Ajusta sus parámetros para que dé un resultado
-  creíble, no 100 a 0, y comprueba con:
-  `npx tsx -e "import {SWEEP_STATS} from './src/sim'; console.log(SWEEP_STATS)"`.
+  creíble, no 100 a 0. Para comprobarlo, escribe un archivo `scripts/stats.ts` con
+  `import { SWEEP_STATS } from "../src/sim"; console.log(SWEEP_STATS);` y ejecútalo con `npx tsx`
+  (`npx tsx -e` se quedó colgado más de 2 minutos en Windows).
 
   Los parámetros publicados en la descripción tienen que ser los del código.
 
@@ -262,3 +303,12 @@ export const GOAL = { kind: "tower", label: "ALTURA DE LA TORRE", unit: "%", max
 - **Personajes:** nunca los tapes con paneles. La tabla va a la derecha y los chips a la izquierda; las
   etiquetas de nombre ya se mantienen dentro del encuadre.
 - **Revisión:** siempre con fotogramas a 1080p antes del render completo.
+- **Semanas siempre crecientes:** el contador `SEMANA` del HUD sale de la semana de cada beat. Si un beat
+  posterior tiene una semana menor, el contador retrocede y se nota. En el epílogo (vidas paralelas,
+  100 experimentos) deja la semana final.
+- **`ttsText`:** `guion.ts` tiene que terminar exportando `ttsText` (quita los `*` de énfasis antes de la
+  voz); sin él, `npm run guion` falla.
+- **Escenarios (feedback del usuario, Exp 004):** usar muchos lugares distintos de toda la isla; con 2–3
+  decorados repetidos el vídeo se vuelve monótono.
+- **Objetos pequeños:** un celular de tamaño real no se ve en plano medio. Los objetos clave se exageran.
+- **Bebés al final:** márcalos con `noCrew` para que no aparezcan de tripulación en el barco.

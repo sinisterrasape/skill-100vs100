@@ -45,6 +45,13 @@ export const LABELS = {
     raft: (pct: number) => `BALSA ${pct}%`,
     tide: (day: number) => `MAREA · DÍA ${day}`,
     fishLost: "RESERVAS DE PESCADO",
+    // Paneles añadidos en el Exp 004 (cámbialos al guion de cada vídeo)
+    deadPhone: "SIN BATERÍA · SIN SEÑAL",
+    babies: "NACIMIENTOS",
+    school: "AÑOS DE ESCUELA",
+    schoolA: "PRIMEROS",
+    schoolB: "ÚLTIMOS",
+    workers: "SABEN CARPINTERÍA",
   },
 };
 

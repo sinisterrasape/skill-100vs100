@@ -16,7 +16,9 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
 | `npm run master` | Máster 1080p CRF 16, audio 320k | ~35–45 min |
 | `npm run short` | Short en máxima calidad | ~4 min |
 | `npm run check` | Valida los 10 JSON de `localization/` | instantáneo |
+| `npm run loc -- <modulo.py> ...` | Vuelca los textos de cada idioma (módulos `.py` con `D = {...}`) en `localization/<cod>.json` y valida título, nº de frases, tags y capítulos | instantáneo |
 | `npm run entrega` | Doblaje de los 9 idiomas no principales, SRT, metadatos, `RESUMEN.txt` y ZIP (la carpeta intermedia se borra) | 5–15 min (más si hay que generar voces) |
+| `npm run tempos` | Tras la entrega: lista las frases dobladas que necesitan acelerarse más de x1.10 | ~1 min |
 
 - Lanza los renders y la entrega en segundo plano.
 - `npm run voz` y `npm run audio` se pueden ejecutar por separado.
@@ -34,6 +36,20 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
 - **Requisitos de `localize.py`:** necesita `out/video_master.mp4`, `out/short_01.mp4`,
   `public/audio/timeline*.json`, `bed*.wav` y `guion*.json`.
 
+## Localización sin dolor (Exp 004)
+
+- Escribe cada idioma como un módulo Python fuera del proyecto (en el scratchpad): `D = {"code": "fr", "title": ..., "lines": """una frase por línea""", "short": """...""", ...}`.
+  Es mucho más cómodo que editar el JSON y `npm run loc` comprueba los recuentos. Ejemplos completos de los
+  10 idiomas en `references/ejemplo-experimento-004/localization/`.
+- Traduce desde el inglés ya adaptado, no desde el español: es más rápido y evita calcos.
+- Expresiones culturales por idioma, no literales («generación de cristal» → id «generasi stroberi»,
+  ru «поколение снежинок», ja «ゆとり世代»).
+- Después de `npm run entrega`, ejecuta `npm run tempos`. Las frases listadas se condensan (mismo sentido,
+  menos sílabas) en su módulo, `npm run loc` y `npm run entrega` otra vez: solo se regeneran las cambiadas.
+  En el Exp 004 hubo que condensar 17 frases (hindi llegaba a x1.41; árabe y japonés a x1.28).
+- Idiomas que más se alargan respecto al español: hindi, árabe, japonés, ruso. Escribe ya cortas las frases
+  de huecos de menos de 2 s.
+
 ## Problemas conocidos y su solución
 
 - **Chrome se queda sin memoria a mitad del render** («ran out of memory or disk space»):
@@ -48,8 +64,17 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
     `[IO.File]::WriteAllText(..., UTF8Encoding($false))`.
   - `R` es un alias de PowerShell: no lo uses como nombre de función.
   - Para editar varios archivos es más fiable Bash con un script de Python.
-- **ffmpeg y ffprobe:** tienen que estar en el PATH. En este equipo están en
+- **ffmpeg y ffprobe:** tienen que estar en el PATH. En el equipo del usuario vienen de WinGet
+  (`%LOCALAPPDATA%/Microsoft/WinGet/Links`) y ya están en el PATH; en otros equipos pueden estar en
   `~/tools/ffmpeg-x/ffmpeg-9.1-essentials_build/bin`.
+- **Voz rusa (Piper):** `localize.py` busca el modelo en `PIPER_VOICES` o, por defecto, en
+  `~/tools/piper-voices` (`ru_RU-dmitri-medium.onnx` + `.onnx.json`). En el Exp 004 la ruta por defecto
+  apuntaba a otro PC y la entrega falló en ruso; ya está corregido.
+- **Descargar la referencia de YouTube:** con `yt-dlp` pide solo un idioma de subtítulos
+  (`--skip-download --write-subs --write-auto-subs --sub-langs <idioma>-orig`); pedir varios da HTTP 429.
+- **`npx tsx -e "..."`:** se puede quedar colgado en Windows. Escribe el código en un `.ts` y ejecútalo.
+- **Consola de Windows (cp1252):** al imprimir textos con otras escrituras desde Python, usa
+  `PYTHONIOENCODING=utf-8`.
 - **edge-tts:**
   - Envía el texto a Microsoft; está bien, es el motor que pidió el usuario.
   - A veces falla con «No audio received» en un idioma concreto. `localize.py` reintenta 10 veces y, si

@@ -184,7 +184,126 @@ const FishLost = () => {
   );
 };
 
-export const FxPanel = ({ kind }: { kind: FxKind }) => {
+// Dead phone: black screen, empty battery blinking red, no signal bars
+const DeadPhone = () => {
+  const f = useCurrentFrame();
+  const blink = Math.floor(f / 8) % 2 === 0 ? 1 : 0.25;
+  return (
+    <Panel title={LABELS.fx.deadPhone} color={COLORS.red}>
+      <g transform={`scale(${pop(f, 0)})`}>
+        <rect x={-55} y={-100} width={110} height={200} rx={16} fill="#26282c" stroke="#555a63" strokeWidth={5} />
+        <rect x={-45} y={-82} width={90} height={160} rx={6} fill="#0b0c10" />
+        <rect x={-18} y={86} width={36} height={5} rx={2} fill="#555a63" />
+        <g opacity={blink}>
+          <rect x={-26} y={-20} width={46} height={24} rx={4} fill="none" stroke={COLORS.red} strokeWidth={5} />
+          <rect x={20} y={-13} width={6} height={10} fill={COLORS.red} />
+          <rect x={-22} y={-16} width={5} height={16} fill={COLORS.red} />
+        </g>
+        <text x={0} y={36} fill={COLORS.red} fontFamily={TITLE_FONT} fontSize={30} textAnchor="middle" opacity={blink}>0%</text>
+      </g>
+      <g transform={`translate(130 0) scale(${pop(f, 10)})`} stroke="white" strokeWidth={8} strokeLinecap="round">
+        {[0, 1, 2, 3].map((i) => (
+          <line key={i} x1={-36 + i * 24} y1={40} x2={-36 + i * 24} y2={30 - i * 22} opacity={0.35} />
+        ))}
+        <line x1={-50} y1={-60} x2={50} y2={50} stroke={COLORS.red} strokeWidth={10} />
+      </g>
+      <g transform={`translate(-130 0) scale(${pop(f, 18)})`}>
+        <text y={-10} fill="white" fontFamily={TITLE_FONT} fontSize={30} textAnchor="middle">SEÑAL</text>
+        <text y={34} fill={COLORS.red} fontFamily={TITLE_FONT} fontSize={44} textAnchor="middle">0</text>
+      </g>
+    </Panel>
+  );
+};
+
+// Baby names popping out of cradles, one after the other
+const BabyNames = ({ names, color }: { names: string[]; color: string }) => {
+  const f = useCurrentFrame();
+  const n = names.length;
+  return (
+    <Panel title={LABELS.fx.babies} color={color}>
+      {names.map((name, i) => {
+        const at = 4 + i * 10;
+        const p = pop(f, at, 12);
+        if (n > 1) {
+          const y = -70 + (140 * i) / (n - 1);
+          return (
+            <g key={i} transform={`translate(-120 ${y})`}>
+              <g transform={`scale(${p * 0.75})`}>
+                <path d="M-38 10h76l-10 30h-56z" fill="#b07a45" />
+                <rect x={-30} y={-6} width={60} height={18} rx={8} fill="#f2f2f2" />
+                <circle cx={0} cy={-14} r={15} fill="#e8b48a" />
+              </g>
+              <text x={50} y={14} fill={color} fontFamily={TITLE_FONT} fontSize={40} opacity={interpolate(f, [at + 4, at + 9], [0, 1], clamp)}>
+                {name}
+              </text>
+            </g>
+          );
+        }
+        return (
+          <g key={i} transform="translate(0 -10)">
+            <g transform={`scale(${p})`}>
+              <path d="M-38 10h76l-10 30h-56z" fill="#b07a45" />
+              <rect x={-30} y={-6} width={60} height={18} rx={8} fill="#f2f2f2" />
+              <circle cx={0} cy={-14} r={15} fill="#e8b48a" />
+              <circle cx={-5} cy={-16} r={2.4} fill="#1b1b1b" />
+              <circle cx={5} cy={-16} r={2.4} fill="#1b1b1b" />
+            </g>
+            <text y={-42} fill={color} fontFamily={TITLE_FONT} fontSize={n > 3 ? 26 : 32} textAnchor="middle" opacity={interpolate(f, [at + 4, at + 9], [0, 1], clamp)}>
+              {name}
+            </text>
+          </g>
+        );
+      })}
+    </Panel>
+  );
+};
+
+// Years of school: two bars growing (A vs B)
+const School = () => {
+  const f = useCurrentFrame();
+  const bar = (i: number, years: number, label: string, color: string) => {
+    const w = interpolate(f, [8 + i * 6, 40 + i * 6], [0, years], { ...clamp, easing: Easing.out(Easing.cubic) });
+    return (
+      <g transform={`translate(-170 ${-45 + i * 80})`}>
+        <text x={0} y={-12} fill={color} fontFamily={TITLE_FONT} fontSize={28}>{label}</text>
+        <rect x={0} y={0} width={300} height={30} rx={15} fill="rgba(255,255,255,0.12)" />
+        <rect x={0} y={0} width={25 * w} height={30} rx={15} fill={color} />
+        <text x={315} y={26} fill="white" fontFamily={TITLE_FONT} fontSize={30}>{Math.round(w)}</text>
+      </g>
+    );
+  };
+  return (
+    <Panel title={LABELS.fx.school} color={COLORS.yellow}>
+      {bar(0, 12, LABELS.fx.schoolA, COLORS.primeros)}
+      {bar(1, 6, LABELS.fx.schoolB, COLORS.ultimos)}
+    </Panel>
+  );
+};
+
+// Counter of skilled workers going up (count = [from, to]) with hammers piling up
+const Workers = ({ count, color }: { count: [number, number]; color: string }) => {
+  const f = useCurrentFrame();
+  const v = Math.round(interpolate(f, [8, 60], count, { ...clamp, easing: Easing.out(Easing.quad) }));
+  const shown = Math.round((v / 100) * 30);
+  return (
+    <Panel title={LABELS.fx.workers} color={color}>
+      {Array.from({ length: 30 }, (_, i) => (
+        <g key={i} transform={`translate(${-160 + (i % 10) * 34} ${-70 + Math.floor(i / 10) * 40})`} opacity={i < shown ? 1 : 0.15}>
+          <circle cx={0} cy={-8} r={7} fill={i < shown ? color : "white"} />
+          <path d="M-10 14c0-8 4-13 10-13s10 5 10 13" fill={i < shown ? color : "white"} />
+        </g>
+      ))}
+      <text x={0} y={95} fill="white" fontFamily={TITLE_FONT} fontSize={56} textAnchor="middle">{v}</text>
+    </Panel>
+  );
+};
+
+export const FxPanel = ({ kind, names, side, count }: { kind: FxKind; names?: string[]; side?: "A" | "B"; count?: [number, number] }) => {
+  const color = side === "B" ? COLORS.ultimos : COLORS.primeros;
+  if (kind === "deadPhone") return <DeadPhone />;
+  if (kind === "babyNames") return <BabyNames names={names ?? []} color={color} />;
+  if (kind === "school") return <School />;
+  if (kind === "workers") return <Workers count={count ?? [0, 100]} color={color} />;
   if (kind === "dinner") return <Dinner />;
   if (kind === "fish3") return <Fish3 />;
   if (kind === "raft") return <Raft />;

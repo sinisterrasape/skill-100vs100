@@ -4,7 +4,9 @@ export type IslandKey = "A" | "B"; // A = 100 primeros, B = 100 últimos
 export type View = "both" | "A" | "B" | "A-camp" | "B-beach" | "B-hill" | "A-meet" | "B-camp" | "sky";
 export type Weather = "sun" | "dusk" | "storm" | "night";
 // build = the goal under construction (ship, tower, city… see GOAL in config.ts) · field = open ground for any action
-export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist" | "ship" | "cliff" | "build" | "field";
+export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist" | "ship" | "cliff" | "build" | "field"
+  // more corners of the island
+  | "jungle" | "river" | "cave" | "lookout" | "village" | "garden" | "rocks" | "wreck" | "classroom" | "kitchen";
 export type TimeOfDay = "day" | "dusk" | "night";
 export type Pose =
   | "stand" | "talk" | "point" | "carry" | "lie" | "sit" | "work" | "shake" | "climb" | "cheer" | "hold" | "walk" | "deny"
@@ -13,11 +15,11 @@ export type Pose =
 // objects a character holds in the right hand (see three/props.tsx)
 export type PropId =
   | "coconut" | "spear" | "axe" | "hammer" | "fish" | "torch" | "sign" | "book" | "rod" | "basket" | "log"
-  | "stone" | "bowl" | "shovel" | "flag" | "saw" | "plank" | "baby" | "bottle" | "seed";
+  | "stone" | "bowl" | "shovel" | "flag" | "saw" | "plank" | "baby" | "bottle" | "seed" | "phone" | "charger";
 // objects placed on the ground of a close-up set (see three/props.tsx)
 export type SceneObjId =
   | "grave" | "tent" | "crate" | "fishpile" | "cocopile" | "woodpile" | "rockpile" | "campfire" | "well" | "crop"
-  | "banner" | "cradle" | "bed" | "table" | "tower" | "house" | "wall" | "flagpole" | "barrel" | "boat";
+  | "banner" | "cradle" | "bed" | "table" | "tower" | "house" | "wall" | "flagpole" | "barrel" | "boat" | "phone" | "palm";
 export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
 // any key of CAST in cast.ts (as many named characters as the story needs)
 export type CharId = string;
@@ -62,7 +64,7 @@ export type Chip = { icon: IconName; text: string; color?: LabelColor };
 export type Ficha = { id: CharId; line1: string; line2?: string };
 
 // Animated pictogram that acts out what the narrator says
-export type FxKind = "dinner" | "fish3" | "raft" | "tide" | "fishLost";
+export type FxKind = "dinner" | "fish3" | "raft" | "tide" | "fishLost" | "deadPhone" | "babyNames" | "school" | "workers";
 // Effect drawn on a character in a close-up
 export type Mark = { id: CharId; kind: "injury" | "tremble" | "dizzy" | "angry" };
 
@@ -79,5 +81,9 @@ export type Beat = {
   chips?: Chip[];
   ficha?: Ficha;
   fx?: FxKind;
+  // babyNames: names that pop up in cradles · workers: [from, to] counter
+  names?: string[];
+  fxSide?: "A" | "B";
+  count?: [number, number];
   mark?: Mark;
 };

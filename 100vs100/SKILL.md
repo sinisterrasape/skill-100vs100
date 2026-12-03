@@ -3,7 +3,7 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.1 · generador de formato
+# 100vs100 · v2.2 · generador de formato
 
 **Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
 - Estructura y ritmo de los beats.
@@ -18,6 +18,19 @@ usuario o lo que exija la historia.
 Habla con el usuario en español llano. Todo lo que no conteste en la encuesta se queda como en el
 Experimento 001: dos islas, narración en español con `es-MX-JorgeNeural`, unos 6 minutos y tono documental
 con humor.
+
+## Paso 0 bis · Si el usuario pasa un vídeo de referencia (remake)
+
+Lo habitual es que el usuario pegue un enlace de YouTube y diga «hagamos este vídeo». Entonces:
+1. Descarga solo metadatos y subtítulos del idioma original, con un único idioma por petición
+   (`yt-dlp --skip-download --write-info-json --write-subs --write-auto-subs --sub-langs <idioma>-orig`).
+2. Escribe `referencia_<id>/analisis.md`: título, duración, estructura por actos con minutos, personajes,
+   giros, cifras y desenlace. Modelo: `references/ejemplo-experimento-004/analisis_referencia.md`.
+3. Haz una encuesta corta en vez de la completa: adaptación cultural (Latinoamérica general por defecto,
+   voz `es-MX-JorgeNeural`), duración (la del original por defecto) y fidelidad del guion
+   («igual, adaptado» por defecto: misma trama, nombres y referencias locales).
+4. Avisa si la duración real con voz se queda corta respecto a la pedida (3,2 palabras/s): en el Exp 004,
+   12 min pedidos dieron 8:51 y el usuario aprobó ~9 min.
 
 ## Paso 0 · Encuesta inicial (siempre, antes de generar)
 
@@ -79,7 +92,13 @@ ENCUESTA INICIAL — 100vs100
    - Además, cada dato o número lleva su gráfico: chips, contadores, barras o el gráfico de curvas.
    - Antes de dar un guion por bueno, revísalo beat a beat y pregúntate: ¿se ve exactamente lo que se dice?
    - Si falta una acción o un objeto, créalo en `three/Kid.tsx` o `three/props.tsx`.
-4. **Ética.** Es un experimento mental sobre hábitos y sistemas, no sobre el valor de las personas. Sin
+4. **Lo que se describe, se lleva puesto.** Si el narrador dice «camisa a cuadros», «sudadera»,
+   «pantalón de campana», «bigote», «tote bag»…, el personaje lo lleva (`pattern`, `hood`, `flare`,
+   `mustache`, `bag`… en `cast.ts`) y un `chips` lo nombra en ese beat.
+5. **Variedad de escenarios (lo pidió el usuario).** Usa toda la isla: además de playa, cabaña y fogata hay
+   selva, río, cueva, mirador, poblado, huerto, rocas, naufragio, escuela y cocina. Ninguna combinación
+   decorado + isla más de ~6 veces en 9 min. Si no basta, crea decorados nuevos.
+6. **Ética.** Es un experimento mental sobre hábitos y sistemas, no sobre el valor de las personas. Sin
    estereotipos dañinos sobre grupos reales, y con una moraleja justa con los dos bandos.
 
 ## Cómo es el proyecto
@@ -106,7 +125,13 @@ Antes de escribir, lee las guías:
 - `references/guia-localizacion.md`: idiomas, voces, alto CTR y sincronización.
 - `references/guia-produccion.md`: comandos, tiempos, problemas conocidos y verificación.
 
-El ejemplo completo del Experimento 001 está en `references/ejemplo-experimento-001/`; un ejemplo corto con las acciones, los objetos y la meta «torre» de la v2.1, en `references/ejemplo-acciones/`.
+Ejemplos:
+- `references/ejemplo-experimento-004/` (**el más completo y reciente**, remake de YouTube de 8:51 con 148 beats):
+  historia, `sim.ts` con contadores del HUD y modelo de 100 mundos, las 10 localizaciones y el análisis de
+  la referencia. Si el nuevo vídeo se parece (dos generaciones, dos grupos de personas), parte de sus
+  archivos de `story/` y `sim.ts`.
+- `references/ejemplo-experimento-001/`: el formato original.
+- `references/ejemplo-acciones/`: ejemplo corto con las acciones, los objetos y la meta «torre» de la v2.1.
 
 ## Flujo de trabajo
 
@@ -152,12 +177,15 @@ Lleva una lista de tareas visible. Hay dos pausas de aprobación.
    - Las otras 9 adaptaciones culturales, no literales.
    - `chapters.json`.
 
-   Valídalo con `npm run check`.
+   Escribe cada idioma como módulo `.py` en el scratchpad y vuélcalo con `npm run loc -- <modulos>`
+   (ver `guia-produccion.md`). Valídalo con `npm run check`.
 4. **Entrega.** `npm run entrega` dobla los otros 9 idiomas, sincronizados al milisegundo con el máster.
    También genera los SRT y los metadatos, y crea **solo** `out/Entrega_Final.zip`: la carpeta intermedia
-   se borra sola. Si algún idioma necesita `atempo` por encima de 1,10, condensa sus frases y repite.
+   se borra sola. Después ejecuta `npm run tempos`: si alguna frase necesita `atempo` por encima de 1,10,
+   condensa esas frases y repite (solo se regeneran las cambiadas).
 5. **Verificación.** Comprueba duraciones exactas, volumen de unos −16 LUFS y la integridad del ZIP.
-   Después borra los temporales (`out/check`, pruebas, `%TEMP%`).
+   Después borra los temporales (`out/check`, pruebas, `%TEMP%`). Las copias sueltas de
+   `out/video_master.mp4` y `out/short_01.mp4` ya van dentro del ZIP: pregunta si las borras.
 6. **Mensaje final.** Entrega el ZIP con un mensaje breve: qué se hizo y alguna novedad o corrección
    importante.
 

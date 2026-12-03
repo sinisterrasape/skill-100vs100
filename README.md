@@ -17,7 +17,23 @@ Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH.
 Clon del formato *Experimento 001*: dos islas que compiten por construir un barco y volver a casa,
 pausas de aprobación en el guion y en la prueba en baja calidad, un Short por vídeo.
 
-## Versión 2.1 (actual)
+## Versión 2.2 (actual)
+
+Lo aprendido en el *Experimento 004* («100 Gen Z vs 100 Boomers», remake de un vídeo de YouTube):
+
+- Flujo de remake: análisis de la referencia con subtítulos de yt-dlp y encuesta corta de adaptación.
+- 10 decorados nuevos por toda la isla (selva, río, cueva, mirador, poblado, huerto, rocas, naufragio,
+  escuela y cocina) con su sitio en el minimapa, y regla de variedad de escenarios.
+- Ropa y rasgos que se pueden narrar y ver: cuadros, rayas, sudadera, tenis, pantalón de campana, tote bag,
+  raya al lado, cuello, bigote; `noCrew` para bebés y fallecidos.
+- Objetos `phone`, `charger` y `palm`; iconos nuevos; paneles fx `deadPhone`, `babyNames`, `school` y
+  `workers`; contadores vivos de niños y celulares en el HUD.
+- `npm run loc` (vuelca y valida las 10 localizaciones desde módulos .py) y `npm run tempos` (frases
+  dobladas que se aceleran más de x1.10).
+- Voz rusa de Piper buscada en `~/tools/piper-voices` por defecto.
+- Ejemplo completo en `100vs100/references/ejemplo-experimento-004/`.
+
+## Versión 2.1
 
 Generador de formato flexible: el ADN audiovisual es fijo, pero el concepto, los personajes, el guion y el
 desenlace cambian en cada vídeo.

@@ -43,6 +43,26 @@ export const setLocation = (k: IslandKey, set: SetId, shipOnHill: boolean): [num
       return [c[0] + 7, c[2] - 12];
     case "ship":
       return shipOnHill ? [c[0] + 1, c[2] - 9] : [c[0], c[2] + 9];
+    case "jungle":
+      return [c[0] - 8, c[2] - 2];
+    case "river":
+      return [c[0] - 5, c[2] - 10];
+    case "cave":
+      return [c[0] + 9, c[2] - 7];
+    case "lookout":
+      return [c[0] + 1, c[2] - 13];
+    case "village":
+      return [c[0] - 3, c[2] + 2];
+    case "garden":
+      return [c[0] + 5, c[2] + 1];
+    case "rocks":
+      return [c[0] + 11, c[2] + 6];
+    case "wreck":
+      return [c[0] - 9, c[2] + 10];
+    case "classroom":
+      return [c[0] + 3, c[2] - 4];
+    case "kitchen":
+      return [c[0] + 6, c[2] + 11];
     default:
       return [c[0] - 1.4, c[2] - 7];
   }

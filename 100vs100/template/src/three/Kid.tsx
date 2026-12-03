@@ -13,6 +13,16 @@ export type KidLook = {
   build?: number; // 0.8 (thin) … 1.5 (heavy)
   hairStyle?: "short" | "long" | "bun" | "bald" | "curly";
   beard?: boolean;
+  // clothing details so the narration can be shown literally
+  pattern?: "plaid" | "stripes"; // drawn on the shirt with `pattern2`
+  pattern2?: string;
+  hood?: boolean; // hoodie: hood behind the head, kangaroo pocket, drawstrings
+  shoes?: string; // shoe colour (e.g. white sneakers)
+  flare?: boolean; // bell-bottom trousers
+  bag?: string; // tote bag colour, hanging on the left hip
+  sidePart?: boolean; // 70s side parting
+  collar?: string; // shirt collar colour
+  mustache?: boolean;
 };
 
 const Box = ({ p, s, c, r }: { p: [number, number, number]; s: [number, number, number]; c: string; r?: number }) => (
@@ -304,15 +314,44 @@ export const Kid = ({
       <group position={offset} rotation={[groupRotX, 0, 0]}>
         {/* legs */}
         <group position={[0, legH, 0]} rotation={[legBend * -1.4, 0, 0]}>
-          <group rotation={[legSwing, 0, 0]}>
-            <Box p={[-0.25 * W, -legH / 2, 0]} s={[0.38 * Math.min(W, 1.3), legH, 0.4]} c={look.pants} />
-          </group>
-          <group rotation={[-legSwing, 0, 0]}>
-            <Box p={[0.25 * W, -legH / 2, 0]} s={[0.38 * Math.min(W, 1.3), legH, 0.4]} c={look.pants} />
-          </group>
+          {[-1, 1].map((side) => (
+            <group key={side} rotation={[side * -legSwing, 0, 0]}>
+              <Box p={[side * 0.25 * W, -legH / 2, 0]} s={[0.38 * Math.min(W, 1.3), legH, 0.4]} c={look.pants} />
+              {look.flare ? <Box p={[side * 0.25 * W, -legH + 0.17, 0]} s={[0.56 * Math.min(W, 1.3), 0.34, 0.56]} c={look.pants} /> : null}
+              {look.shoes ? <Box p={[side * 0.25 * W, -legH + 0.06, 0.08]} s={[0.42 * Math.min(W, 1.3), 0.14, 0.56]} c={look.shoes} /> : null}
+            </group>
+          ))}
         </group>
         <group position={[0, legH, 0]} rotation={[bodyX, 0, bodyZ]}>
           <Box p={[0, 0.45 * H, 0]} s={[torsoW, 0.95 * H, torsoD]} c={look.shirt} />
+          {look.pattern === "plaid"
+            ? [0.2, 0.5, 0.8].map((y) => <Box key={`h${y}`} p={[0, y * H, torsoD / 2 + 0.005]} s={[torsoW + 0.01, 0.07, 0.02]} c={look.pattern2 ?? "#222"} />)
+                .concat([-0.25, 0, 0.25].map((x) => <Box key={`v${x}`} p={[x * torsoW, 0.45 * H, torsoD / 2 + 0.01]} s={[0.07, 0.95 * H, 0.02]} c={look.pattern2 ?? "#222"} />))
+                .concat([-0.25, 0, 0.25].map((x) => <Box key={`b${x}`} p={[x * torsoW, 0.45 * H, -torsoD / 2 - 0.01]} s={[0.07, 0.95 * H, 0.02]} c={look.pattern2 ?? "#222"} />))
+            : null}
+          {look.pattern === "stripes"
+            ? [0.12, 0.32, 0.52, 0.72].map((y) => <Box key={y} p={[0, y * H, 0]} s={[torsoW + 0.02, 0.09, torsoD + 0.02]} c={look.pattern2 ?? "#fff"} />)
+            : null}
+          {look.hood ? (
+            <>
+              <Box p={[0, 0.25 * H, torsoD / 2 + 0.01]} s={[0.55 * torsoW, 0.22, 0.03]} c={mix(look.shirt, "#000000", 0.25)} />
+              <Box p={[-0.12, 0.72 * H, torsoD / 2 + 0.01]} s={[0.04, 0.3, 0.03]} c="#f2f2f2" />
+              <Box p={[0.12, 0.72 * H, torsoD / 2 + 0.01]} s={[0.04, 0.3, 0.03]} c="#f2f2f2" />
+              <Box p={[0, 0.95 * H + 0.05, -0.32]} s={[0.8, 0.45, 0.3]} c={mix(look.shirt, "#000000", 0.12)} />
+            </>
+          ) : null}
+          {look.collar ? (
+            <>
+              <Box p={[-0.17, 0.9 * H, torsoD / 2 + 0.02]} s={[0.26, 0.12, 0.04]} c={look.collar} r={0.5} />
+              <Box p={[0.17, 0.9 * H, torsoD / 2 + 0.02]} s={[0.26, 0.12, 0.04]} c={look.collar} r={-0.5} />
+            </>
+          ) : null}
+          {look.bag ? (
+            <>
+              <Box p={[-torsoW / 2 + 0.05, 0.6 * H, torsoD / 2 + 0.02]} s={[0.06, 0.75 * H, 0.03]} c={look.bag} r={-0.35} />
+              <Box p={[-torsoW / 2 - 0.12, 0.08 * H, 0.05]} s={[0.12, 0.5, 0.48]} c={look.bag} />
+            </>
+          ) : null}
           <group position={[-armX, 0.85 * H, 0]} rotation={[armL, 0, armLz]}>
             <Box p={[0, -0.4 * H, 0]} s={[0.28, 0.85 * H, 0.32]} c={skin} />
           </group>
@@ -334,6 +373,14 @@ export const Kid = ({
               {hair === "long" ? <Box p={[0.45, -0.15, -0.1]} s={[0.1, 0.9, 0.7]} c={look.hair} /> : null}
               {hair === "bun" ? <Box p={[0, 0.65, -0.3]} s={[0.4, 0.35, 0.4]} c={look.hair} /> : null}
               {look.beard ? <Box p={[0, -0.3, 0.38]} s={[0.8, 0.3, 0.14]} c={look.hair} /> : null}
+              {look.mustache ? <Box p={[0, -0.12, 0.44]} s={[0.4, 0.08, 0.03]} c={look.hair} /> : null}
+              {look.sidePart && hair !== "bald" ? (
+                <>
+                  <Box p={[-0.18, 0.6, 0.02]} s={[0.06, 0.03, 0.9]} c={mix(look.skin, "#000000", 0.1)} />
+                  <Box p={[0.15, 0.64, 0.05]} s={[0.6, 0.12, 0.85]} c={look.hair} />
+                  <Box p={[0.1, 0.38, 0.43]} s={[0.55, 0.16, 0.06]} c={look.hair} r={-0.15} />
+                </>
+              ) : null}
               {face ? (
                 <Face expr={e} t={t} ph={ph} talking={!lying && (pose === "talk" || pose === "deny" || pose === "point" || pose === "protest")} glasses={look.glasses} dead={pose === "dead"} />
               ) : (

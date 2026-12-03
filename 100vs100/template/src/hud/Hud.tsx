@@ -1,13 +1,21 @@
 import { Interactive, interpolate, useCurrentFrame } from "remotion";
 import { EXPERIMENT, fmtValue, GOAL, GROUPS, LABELS } from "../story/config";
-import { progressAt } from "../sim";
+import { progressAt, statAt, HUD_STATS } from "../sim";
+import { Icon } from "./Icons";
 import { BODY_FONT, COLORS, TITLE_FONT } from "./fonts";
 import { useTall } from "./layout";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
 // One side of the competitive progress bar
-const Race = ({ label, value, color, flip }: { label: string; value: number; color: string; flip?: boolean }) => (
+type Extra = { icon: "baby" | "phone"; value: number };
+const Pill = ({ e, color }: { e: Extra; color: string }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "2px 10px 2px 6px", borderRadius: 10, background: "rgba(255,255,255,0.1)", border: `2px solid ${e.icon === "phone" ? "#ff6b6b" : color}88` }}>
+    <Icon name={e.icon} size={24} color={e.icon === "phone" ? "#ff8a8a" : color} />
+    <span style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 24, minWidth: 30 }}>{e.value}</span>
+  </div>
+);
+const Race = ({ label, value, color, flip, extras = [] }: { label: string; value: number; color: string; flip?: boolean; extras?: Extra[] }) => (
   <div style={{ display: "flex", alignItems: "center", gap: 14, flexDirection: flip ? "row-reverse" : "row" }}>
     <div style={{ width: 150, textAlign: flip ? "left" : "right", color, fontFamily: TITLE_FONT, fontSize: 26, letterSpacing: 1 }}>{label}</div>
     <div style={{ position: "relative", width: 300, height: 26, borderRadius: 13, background: "rgba(255,255,255,0.12)", overflow: "hidden" }}>
@@ -30,8 +38,19 @@ const Race = ({ label, value, color, flip }: { label: string; value: number; col
     <div style={{ width: 96, textAlign: flip ? "right" : "left", color: "white", fontFamily: TITLE_FONT, fontSize: 30 }}>
       {fmtValue(value)}
     </div>
+    {extras.map((e) => (
+      <Pill key={e.icon} e={e} color={color} />
+    ))}
   </div>
 );
+
+// Small live counters next to each island's bar (children born, people still checking a dead phone)
+const extrasFor = (id: "A" | "B", week: number): Extra[] => {
+  const out: Extra[] = [];
+  if (HUD_STATS.phone.includes(id) && statAt("phone", id, week) > 0) out.push({ icon: "phone", value: statAt("phone", id, week) });
+  if (HUD_STATS.kids.includes(id)) out.push({ icon: "baby", value: statAt("kids", id, week) });
+  return out;
+};
 
 // Top HUD: experiment tag, live ship-progress race, week counter
 export const TopBar = ({ week, highlight }: { week: number; highlight: number }) => {
@@ -86,8 +105,8 @@ export const TopBar = ({ week, highlight }: { week: number; highlight: number })
         <div style={{ textAlign: "center", color: COLORS.yellow, fontFamily: TITLE_FONT, fontSize: 20, letterSpacing: 3, marginBottom: -2 }}>
           {GOAL.label}
         </div>
-        <Race label={GROUPS.A.short} value={pa} color={COLORS.primeros} />
-        <Race label={GROUPS.B.short} value={pb} color={COLORS.ultimos} />
+        <Race label={GROUPS.A.short} value={pa} color={COLORS.primeros} extras={extrasFor("A", week)} />
+        <Race label={GROUPS.B.short} value={pb} color={COLORS.ultimos} extras={extrasFor("B", week)} />
       </Interactive.Div>
       <Interactive.Div
         name="Week counter"

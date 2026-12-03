@@ -8,6 +8,7 @@ export type CharLook = KidLook & {
   island: IslandKey;
   country?: string;
   flag?: string[]; // 2–3 colours, top to bottom
+  noCrew?: boolean; // never boards the ship (babies, characters who died)
 };
 
 // Fictional characters. A = isla de los 100 primeros, B = isla de los 100 últimos.

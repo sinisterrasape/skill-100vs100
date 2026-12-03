@@ -343,7 +343,7 @@ const K: Record<string, Key> = {
   banner: (b) => b.label?.text,
   chips: (b) => (b.chips ? JSON.stringify(b.chips) : undefined),
   ficha: (b) => b.ficha?.id,
-  fx: (b) => b.fx,
+  fx: (b) => (b.fx ? `${b.fx}-${b.names?.join() ?? ""}-${b.fxSide ?? ""}` : undefined),
 };
 
 const BeatOverlay = ({ b }: { b: TimedBeat }) => {
@@ -400,7 +400,7 @@ const BeatOverlay = ({ b }: { b: TimedBeat }) => {
       ) : null}
       {b.fx ? (
         <Motion {...io("fx")} from="right" delay={2}>
-          <FxPanel kind={b.fx} />
+          <FxPanel kind={b.fx} names={b.names} side={b.fxSide} count={b.count} />
         </Motion>
       ) : null}
       {b.mark?.kind === "dizzy" ? <Vignette /> : null}

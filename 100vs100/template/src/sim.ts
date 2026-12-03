@@ -24,6 +24,27 @@ const KEYS: Record<IslandId, [number, number][]> = {
 
 export const MAX_WEEK = 420;
 
+// Contadores vivos del HUD junto a cada barra (p. ej. niños nacidos, gente mirando el móvil muerto).
+// Activa un contador poniendo la isla en HUD_STATS y escribiendo su curva en STATS (semana, valor).
+// Ejemplo completo en references/ejemplo-experimento-004/sim.ts.
+export const HUD_STATS: { kids: IslandId[]; phone: IslandId[] } = { kids: [], phone: [] };
+const STATS: Record<"kids" | "phone", Record<IslandId, [number, number][]>> = {
+  kids: { A: [[0, 0]], B: [[0, 0]] },
+  phone: { A: [[0, 0]], B: [[0, 0]] },
+};
+const interpStat = (k: [number, number][], week: number) => {
+  if (week <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++) {
+    if (week <= k[i][0]) {
+      const [w0, v0] = k[i - 1];
+      const [w1, v1] = k[i];
+      return v0 + ((v1 - v0) * (week - w0)) / (w1 - w0);
+    }
+  }
+  return k[k.length - 1][1];
+};
+export const statAt = (kind: "kids" | "phone", id: IslandId, week: number) => Math.round(interpStat(STATS[kind][id], week));
+
 export const progressAt = (id: IslandId, week: number) => {
   const k = KEYS[id];
   if (week <= k[0][0]) return k[0][1];

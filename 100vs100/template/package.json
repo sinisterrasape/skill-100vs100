@@ -16,7 +16,9 @@
         "master": "remotion render VideoCompleto out/video_master.mp4 --crf=16 --jpeg-quality=95 --audio-bitrate=320k --concurrency=2",
         "short": "remotion render Short out/short_01.mp4 --crf=16 --jpeg-quality=95 --audio-bitrate=320k --concurrency=2",
         "check": "python scripts/localize.py --check",
-        "entrega": "python scripts/localize.py"
+        "entrega": "python scripts/localize.py",
+        "tempos": "python scripts/tempos.py",
+        "loc": "python -I scripts/build_loc.py"
     },
     "keywords": [],
     "author": "",

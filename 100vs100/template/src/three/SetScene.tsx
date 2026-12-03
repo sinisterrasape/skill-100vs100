@@ -46,8 +46,10 @@ const basePose = (spec: SetSpec): CamPose => {
       ? { pos: [2, 5.2, 13], target: [0, 1.8, -1.5], fov: 40 }
       : spec.set === "board" || spec.set === "checklist"
         ? { pos: [0, 3.4, 10.5], target: [0, 2.3, -1.5], fov: 40 }
-        : spec.set === "cliff"
+        : spec.set === "cliff" || spec.set === "lookout"
           ? { pos: [side + 4, 4.5, 10], target: [1, 2.2, -1], fov: 42 }
+          : spec.set === "jungle" || spec.set === "river"
+            ? { pos: [0, 3.6, 11], target: [0, 1.8, -1], fov: 44 }
           : { pos: [0, 4.4, 11.5], target: [0, 1.5, 0], fov: 40 };
   // big groups: step back so nobody is cut at the edges
   const extra = Math.max(0, spec.cast.length - 4);
@@ -110,23 +112,59 @@ const palm = (x: number, z: number, h: number): Voxel[] => {
   return v;
 };
 
+const tree = (x: number, z: number, h: number, leaf = "#2f7d32", trunk = "#6b4a2b"): Voxel[] => {
+  const v: Voxel[] = [];
+  for (let i = 0; i < h; i++) v.push({ x, y: i + 0.5, z, sx: 0.7, sz: 0.7, color: i % 2 ? trunk : "#5c3f24" });
+  v.push({ x, y: h + 0.6, z, sx: 3.6, sy: 1.6, sz: 3.6, color: leaf });
+  v.push({ x: x + 0.3, y: h + 1.8, z: z - 0.2, sx: 2.4, sy: 1.2, sz: 2.4, color: leaf === "#2f7d32" ? "#3c9440" : leaf });
+  return v;
+};
+const rock = (x: number, z: number, s: number, c = "#8b8f94"): Voxel[] => [
+  { x, y: s * 0.4, z, sx: s * 1.4, sy: s * 0.8, sz: s * 1.2, color: c },
+  { x: x + s * 0.2, y: s * 0.95, z: z - s * 0.1, sx: s * 0.9, sy: s * 0.5, sz: s * 0.8, color: "#9aa0a6" },
+];
+const bush = (x: number, z: number, c = "#3f9a3a"): Voxel[] => [
+  { x, y: 0.4, z, sx: 1.3, sy: 0.8, sz: 1.1, color: c },
+  { x: x + 0.3, y: 0.8, z, sx: 0.8, sy: 0.5, sz: 0.8, color: "#4caf50" },
+];
+const house = (x: number, z: number, wall: string, roof: string): Voxel[] => [
+  { x, y: 1, z, sx: 3, sy: 2, sz: 2.6, color: wall },
+  { x, y: 2.35, z, sx: 3.5, sy: 0.7, sz: 3.1, color: roof },
+  { x, y: 2.9, z, sx: 2.2, sy: 0.4, sz: 2.4, color: roof },
+  { x: x + 0.3, y: 0.7, z: z + 1.31, sx: 0.7, sy: 1.4, sz: 0.05, color: "#3b2414" },
+  { x: x - 0.9, y: 1.2, z: z + 1.31, sx: 0.5, sy: 0.5, sz: 0.05, color: "#1d3557" },
+];
+
 const buildSet = (spec: SetSpec) => {
   const r = mulberry32(spec.set.length * 31 + (spec.island === "A" ? 1 : 2));
   const v: Voxel[] = [];
   const emissive: Voxel[] = [];
   const time = spec.time ?? "day";
-  const grassy = spec.set === "meeting" || spec.set === "board" || spec.set === "checklist" || spec.set === "field";
-  const rocky = spec.set === "cliff";
+  const S = spec.set;
+  const grassy = ["meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom"].includes(S);
+  const rocky = S === "cliff" || S === "cave" || S === "rocks";
+  const jungle = S === "jungle";
   // ground
   for (let x = -16; x <= 16; x++)
     for (let z = -14; z <= 8; z++) {
-      if (spec.set === "beach" && z < -5) continue; // sea starts here
-      if (rocky && z < -4) continue;
+      if ((S === "beach" || S === "wreck" || S === "kitchen") && z < -5) continue; // sea starts here
+      if ((S === "cliff" || S === "rocks") && z < -4) continue;
+      if (S === "lookout" && z < -3) continue; // the hilltop ends in a drop
+      if (S === "river" && z <= -2 && z >= -4) {
+        v.push({ x, y: -0.75, z, color: r() > 0.5 ? "#3d9be0" : "#358fd4" }); // stream
+        continue;
+      }
       const c = rocky
         ? r() > 0.5 ? "#8b8f94" : "#7d8186"
-        : grassy || (spec.set === "fire" && z < -3)
-          ? r() > 0.5 ? "#5fa83f" : "#56993a"
-          : r() > 0.5 ? "#e9d39a" : "#dcc489";
+        : jungle
+          ? r() > 0.5 ? "#3f7f2c" : "#467a2a"
+          : S === "village" && Math.abs(x) < 1
+            ? "#c8a574" // dirt path
+            : S === "garden" && z > -6 && z < 3 && x % 2 === 0
+              ? "#6b4a2b" // tilled rows
+              : grassy || (S === "fire" && z < -3)
+                ? r() > 0.5 ? "#5fa83f" : "#56993a"
+                : r() > 0.5 ? "#e9d39a" : "#dcc489";
       v.push({ x, y: -0.5, z, color: c });
     }
   if (spec.set === "beach" || spec.set === "cliff") {
@@ -180,6 +218,91 @@ const buildSet = (spec: SetSpec) => {
     // logs and planks pile
     for (let i = 0; i < 4; i++) v.push({ x: 6 + (i % 2) * 0.2, y: 0.25 + i * 0.4, z: 0.5, sx: 0.5, sy: 0.4, sz: 3, color: "#9a6a3c" });
   }
+  // ---- more corners of the island ----
+  const A = spec.island === "A";
+  if (S === "jungle") {
+    for (const [x, z, h] of [[-8, -4, 3], [-4, -8, 4], [1, -10, 4], [6, -7, 4], [10, -3, 3], [-11, -9, 4], [12, -9, 4], [-7, 1.5, 3], [8, 2, 3]] as const) v.push(...tree(x, z, h, r() > 0.5 ? "#2f7d32" : "#1f6b2a"));
+    for (const [x, z] of [[-2, -4], [4, -3], [-6, -1], [7, -1], [-10, 0], [11, 1], [0, -6]] as const) v.push(...bush(x, z, "#2e8b3e"));
+    // vines and fruit
+    for (const x of [-4, 6]) v.push({ x: x + 0.6, y: 4, z: -7.6, sx: 0.12, sy: 5, sz: 0.12, color: "#3f8f2f" });
+    for (const [x, z] of [[-3.5, -6.9], [6.5, -5.9], [1.5, -8.8]] as const) v.push({ x, y: 6.2, z, sx: 0.4, sy: 0.4, sz: 0.4, color: "#ffb020" });
+  }
+  if (S === "river") {
+    // waterfall at the back, rocks along the banks, stepping stones
+    for (let y = 0; y < 7; y++) v.push({ x: 0, y: y + 0.2, z: -11, sx: 4, sy: 1, sz: 0.6, color: y % 2 ? "#7ec8f5" : "#a9dcff" });
+    v.push({ x: 0, y: -0.6, z: -8, sx: 6, sy: 0.3, sz: 5, color: "#3d9be0" });
+    for (let z = -10; z <= -5; z++) v.push({ x: 0, y: -0.7, z, sx: 2.6, sy: 0.2, sz: 1, color: "#3d9be0" });
+    for (const [x, z, s] of [[-4, -11, 2.4], [4, -11, 2.6], [-7, -9, 2], [7, -8, 1.8], [-3, -5, 0.9], [3.5, -5.2, 1]] as const) v.push(...rock(x, z, s));
+    for (const x of [-6, -2, 2, 6]) v.push({ x, y: -0.35, z: -3, sx: 0.9, sy: 0.4, sz: 0.9, color: "#9aa0a6" });
+    v.push(...tree(-11, -6, 6), ...tree(11, -5, 7), ...bush(-9, 2), ...bush(9, 1.5));
+  }
+  if (S === "cave") {
+    // rock arch with a dark mouth behind the cast
+    for (let x = -12; x <= 12; x++) {
+      const inMouth = Math.abs(x) <= 3;
+      for (let y = 0; y < 8; y++) {
+        if (inMouth && y < 4 + (3 - Math.abs(x)) * 0.5) continue;
+        v.push({ x, y: y + 0.5, z: -5 - Math.abs(x) * 0.15, sz: 1.5, color: (x + y) % 3 ? "#6f7378" : "#7d8186" });
+      }
+    }
+    v.push({ x: 0, y: 2, z: -6.2, sx: 7, sy: 4.5, sz: 0.4, color: "#15171b" }); // darkness inside
+    for (const [x, z, s] of [[-7, -2, 1.3], [8, -1, 1.6], [-10, 1, 1]] as const) v.push(...rock(x, z, s, "#7d8186"));
+    v.push({ x: -3.6, y: 1.2, z: -4, sx: 0.2, sy: 2.4, sz: 0.2, color: "#5c3a20" }); // torch post
+  }
+  if (S === "lookout") {
+    // hilltop: a flagpole, a stone cairn, the island below and wind-bent grass
+    for (let x = -16; x <= 16; x += 2) v.push({ x, y: -1.5, z: -3.5, sx: 2, sy: 2, sz: 1, color: "#56993a" });
+    v.push({ x: 3.5, y: 0.4, z: -1.5, sx: 1.6, sy: 0.8, sz: 1.6, color: "#8b8f94" }, { x: 3.5, y: 1.1, z: -1.5, sx: 1, sy: 0.6, sz: 1, color: "#9aa0a6" });
+    v.push({ x: -4.5, y: 2.5, z: -2, sx: 0.18, sy: 5, sz: 0.18, color: "#8a6a42" }, { x: -3.8, y: 4.6, z: -2, sx: 1.3, sy: 0.8, sz: 0.05, color: A ? "#35d0e0" : "#ff9a3c" });
+    for (let i = 0; i < 10; i++) v.push({ x: -14 + i * 3 + r(), y: 0.3, z: 1 + r() * 4, sx: 0.12, sy: 0.6, sz: 0.12, color: "#7bc043" });
+  }
+  if (S === "village") {
+    const n = A ? 4 : 7;
+    const spots: [number, number][] = [[-5, -5], [5, -5], [-9, -9], [9, -9], [-4, -12], [4, -12], [0, -15]];
+    for (let i = 0; i < n; i++) v.push(...house(spots[i][0], spots[i][1], A ? "#c9b48a" : "#d9c39a", A ? "#8a7a4a" : "#b5532f"));
+    for (let x = -12; x <= 12; x += 1.2) if (Math.abs(x) > 1.5) v.push({ x, y: 0.4, z: 2.8, sx: 0.12, sy: 0.8, sz: 0.12, color: "#8a5a33" });
+    v.push({ x: -6.6, y: 0.6, z: 2.8, sx: 10.5, sy: 0.08, sz: 0.08, color: "#8a5a33" }, { x: 6.6, y: 0.6, z: 2.8, sx: 10.5, sy: 0.08, sz: 0.08, color: "#8a5a33" });
+    v.push(...tree(-12, -4, 6), ...tree(12, -3, 6));
+  }
+  if (S === "garden") {
+    for (let x = -10; x <= 10; x += 2) for (let z = -5; z <= 2; z += 1) if (r() > 0.25) v.push({ x, y: 0.25, z, sx: 0.3, sy: 0.5 + r() * 0.4, sz: 0.3, color: r() > 0.3 ? "#5fa83f" : "#8bc34a" });
+    for (let x = -12; x <= 12; x += 1.5) v.push({ x, y: 0.5, z: -7, sx: 0.15, sy: 1, sz: 0.15, color: "#8a5a33" });
+    v.push({ x: 0, y: 0.8, z: -7, sx: 24, sy: 0.08, sz: 0.08, color: "#8a5a33" });
+    v.push({ x: 9, y: 1.2, z: -9, sx: 0.2, sy: 2.4, sz: 0.2, color: "#8a5a33" }, { x: 9, y: 2.1, z: -9, sx: 1.6, sy: 0.15, sz: 0.15, color: "#8a5a33" }, { x: 9, y: 2.6, z: -9, sx: 0.6, sy: 0.6, sz: 0.4, color: "#e9d39a" });
+    v.push(...tree(-12, -10, 6), ...tree(13, -11, 7));
+  }
+  if (S === "rocks") {
+    for (const [x, z, s] of [[-9, -3, 2], [-5, -5, 1.4], [6, -4, 2.2], [10, -1, 1.5], [-12, 0, 1.6], [2, -6, 1.2]] as const) v.push(...rock(x, z, s, "#6f7378"));
+    for (const [x, z] of [[-2, -2.5], [3, -1.5]] as const) v.push({ x, y: -0.42, z, sx: 2.2, sy: 0.1, sz: 1.4, color: "#4aa3df" }); // tide pools
+    v.push({ x: -2, y: -0.3, z: -2.5, sx: 0.35, sy: 0.15, sz: 0.2, color: "#ff6b4a" }, { x: 3.2, y: -0.3, z: -1.3, sx: 0.3, sy: 0.15, sz: 0.3, color: "#f28bd0" });
+  }
+  if (S === "wreck") {
+    // the sunk ship's broken hull on the sand, crates, suitcases and a backpack washed ashore
+    for (let i = 0; i < 7; i++) v.push({ x: -6 + i * 0.9, y: 0.4 + Math.sin(i / 2) * 0.6, z: -4.5 + i * 0.15, sx: 0.9, sy: 1.6, sz: 2.4, color: i % 2 ? "#7a5230" : "#6b4426" });
+    v.push({ x: -3.5, y: 2.5, z: -4, sx: 0.25, sy: 4.5, sz: 0.25, color: "#5c3a20", }, { x: -3, y: 3.8, z: -4, sx: 2.2, sy: 1.4, sz: 0.05, color: "#e8e0cc" });
+    for (const [x, z, c] of [[4, -1, "#b07a45"], [5.5, 0.5, "#b07a45"], [8, -2, "#1d3557"], [-9, 1, "#c0392b"], [9, 1.5, "#2d6a4f"]] as const) v.push({ x, y: 0.35, z, sx: 1, sy: 0.7, sz: 0.7, color: c });
+    v.push(...palm(-12, -3, 6), ...palm(12, -2, 7));
+  }
+  if (S === "classroom") {
+    // big shade tree, log benches and a slate leaning on the trunk
+    v.push(...tree(4, -5, 6, "#2f7d32"));
+    v.push({ x: 4, y: 7.5, z: -5, sx: 7, sy: 1.6, sz: 6, color: "#3c9440" });
+    for (const z of [2.5, 4]) v.push({ x: 0, y: 0.25, z, sx: 6, sy: 0.5, sz: 0.6, color: "#7a5230" });
+    v.push({ x: 1.2, y: 1.6, z: -4.4, sx: 2.8, sy: 1.8, sz: 0.15, color: "#2f3e35" }, { x: 1.2, y: 1.6, z: -4.3, sx: 3, sy: 2, sz: 0.1, color: "#8a5a33" });
+    v.push({ x: 0.6, y: 1.9, z: -4.3, sx: 1.2, sy: 0.08, sz: 0.02, color: "#f2f2f2" }, { x: 1.4, y: 1.5, z: -4.3, sx: 1.6, sy: 0.08, sz: 0.02, color: "#f2f2f2" });
+    v.push(...bush(-9, -6), ...bush(10, -2), ...tree(-11, -9, 7));
+  }
+  if (S === "kitchen") {
+    // drying racks full of fish, clay pots, a smoking oven and a coconut pile
+    for (const x of [-6, 6]) {
+      v.push({ x: x - 1.5, y: 1, z: -3, sx: 0.15, sy: 2, sz: 0.15, color: "#5c3a20" }, { x: x + 1.5, y: 1, z: -3, sx: 0.15, sy: 2, sz: 0.15, color: "#5c3a20" });
+      v.push({ x, y: 1.9, z: -3, sx: 3.2, sy: 0.1, sz: 0.1, color: "#8a5a33" });
+      for (let i = 0; i < 5; i++) v.push({ x: x - 1.2 + i * 0.6, y: 1.5, z: -3, sx: 0.22, sy: 0.65, sz: 0.1, color: A && i > 2 ? "#8a5a33" : "#ff9f43" });
+    }
+    v.push({ x: 0, y: 0.6, z: -4, sx: 2, sy: 1.2, sz: 1.6, color: "#a0522d" }, { x: 0, y: 1.4, z: -4, sx: 1.2, sy: 0.4, sz: 1, color: "#8b4513" });
+    for (const [x, z] of [[-2.5, 1.8], [2.8, 2], [3.6, 2.4]] as const) v.push({ x, y: 0.35, z, sx: 0.7, sy: 0.7, sz: 0.7, color: "#b5652f" });
+    v.push(...palm(-12, -3, 6), ...palm(12, -2, 7));
+  }
   // fire / torch flames handled as emissive (animated in render)
   return { v, emissive, time };
 };
@@ -221,30 +344,31 @@ export const SetScene = ({ spec, frame, segDur, beatStarts, wide }: { spec: SetS
   const outdoorsLife = !night && spec.set !== "board" && spec.set !== "checklist";
   // two islanders crossing the background in daytime sets
   const passers =
-    built.time === "day" && spec.set !== "cliff"
+    built.time === "day" && !["cliff", "cave", "jungle", "lookout", "river"].includes(spec.set)
       ? [0, 1].map((i) => {
           const span = 26;
           const x = ((t * 1.6 + i * 13) % span) - span / 2;
-          const z = spec.set === "beach" ? -3.6 - i : -9.5 - i * 1.5;
+          const z = ["beach", "rocks", "wreck", "kitchen"].includes(spec.set) ? -3.6 - i : spec.set === "village" ? 0.5 + i * 0.6 : -9.5 - i * 1.5;
           return { x: i ? -x : x, z, rot: i ? -Math.PI / 2 : Math.PI / 2, i };
         })
       : [];
   const flick = 0.75 + 0.25 * Math.sin(frame * 0.9) * Math.sin(frame * 0.37 + 1);
   const hasFire = spec.set === "fire";
-  const hasTorch = (spec.set === "board" || spec.set === "checklist") && built.time !== "day";
-  const seaY = spec.set === "cliff" ? -10 : -0.45;
+  const hasTorch = ((spec.set === "board" || spec.set === "checklist") && built.time !== "day") || spec.set === "cave";
+  const seaY = spec.set === "cliff" || spec.set === "lookout" ? -10 : -0.45;
+  const coastal = ["beach", "cliff", "rocks", "wreck", "kitchen", "lookout"].includes(spec.set);
 
   const flames: Voxel[] = [];
   if (hasFire) {
     flames.push({ x: 0, y: 0.55, z: 0.8, sx: 0.7, sy: 0.7 * flick + 0.2, sz: 0.7, color: "#ff7a1a" });
     flames.push({ x: 0.1, y: 0.9 + flick * 0.2, z: 0.85, sx: 0.4, sy: 0.5 * flick, sz: 0.4, color: "#ffd23f" });
   }
-  if (hasTorch) flames.push({ x: -5, y: 2.6, z: -1.5, sx: 0.4, sy: 0.5 * flick + 0.2, sz: 0.4, color: "#ff9a2a" });
+  if (hasTorch) flames.push(spec.set === "cave" ? { x: -3.6, y: 2.6, z: -4, sx: 0.4, sy: 0.5 * flick + 0.2, sz: 0.4, color: "#ff9a2a" } : { x: -5, y: 2.6, z: -1.5, sx: 0.4, sy: 0.5 * flick + 0.2, sz: 0.4, color: "#ff9a2a" });
 
   return (
     <ThreeCanvas width={width} height={height} shadows style={{ backgroundColor: L.sky }}>
       <CameraRig pose={pose} />
-      <fog attach="fog" args={[L.sky, spec.set === "cliff" ? 60 : L.fog[0], spec.set === "cliff" ? 160 : L.fog[1]]} />
+      <fog attach="fog" args={[L.sky, spec.set === "cliff" || spec.set === "lookout" ? 60 : L.fog[0], spec.set === "cliff" || spec.set === "lookout" ? 160 : L.fog[1]]} />
       <ambientLight intensity={L.amb} color={L.ambColor} />
       <directionalLight
         position={[-8, 18, 10]}
@@ -258,15 +382,15 @@ export const SetScene = ({ spec, frame, segDur, beatStarts, wide }: { spec: SetS
         shadow-camera-bottom={-16}
       />
       {hasFire ? <pointLight position={[0, 1.6, 0.8]} intensity={60 * flick} distance={18} decay={1.6} color="#ffae5c" castShadow /> : null}
-      {hasTorch ? <pointLight position={[-5, 3, -1]} intensity={70 * flick} distance={18} decay={1.5} color="#ffae5c" /> : null}
+      {hasTorch ? <pointLight position={spec.set === "cave" ? [-3.6, 3, -3] : [-5, 3, -1]} intensity={70 * flick} distance={18} decay={1.5} color="#ffae5c" /> : null}
       {night ? <hemisphereLight args={["#9fb6ff", "#3a3020", 0.6]} /> : null}
       {night ? <pointLight position={[2.5, 4.5, 5]} intensity={45} distance={20} decay={1.4} color="#ffd8a8" /> : null}
       {outdoorsLife ? <Birds t={t} centers={BIRD_CENTERS} count={6} height={[7, 10]} radius={[4, 9]} scale={0.8} seed={spec.set.length} /> : null}
-      {spec.set === "beach" ? <Fish t={t} spots={FISH_SPOTS} waterY={-0.6} /> : null}
+      {spec.set === "beach" || spec.set === "rocks" ? <Fish t={t} spots={FISH_SPOTS} waterY={-0.6} /> : null}
       {passers.map((p) => (
         <Kid key={`p${p.i}`} look={{ shirt: EXTRA_SHIRTS[p.i + 2], pants: "#3b4252", hair: EXTRA_HAIR[p.i], skin: EXTRA_SKINS[p.i + 1] }} pose="walk" t={t} seed={p.i + 9} position={[p.x, 0, p.z]} rotation={p.rot} />
       ))}
-      {spec.set === "beach" || spec.set === "cliff" ? (
+      {coastal ? (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, seaY, -40]}>
           <planeGeometry args={[300, 80]} />
           <meshStandardMaterial color={built.time === "night" ? "#123055" : built.time === "dusk" ? "#3f6fa0" : "#2f86c9"} roughness={0.4} />
@@ -283,6 +407,9 @@ export const SetScene = ({ spec, frame, segDur, beatStarts, wide }: { spec: SetS
         if (!look) throw new Error(`Personaje "${p.ref.id}" no existe en cast.ts`);
         return <Kid key={p.ref.id + i} look={look} pose={p.ref.pose} expr={p.ref.expr} prop={p.ref.prop} t={t} seed={i} position={p.pos} rotation={p.rot} scale={p.ref.size ?? 1} />;
       })}
+      {spec.set !== "ship" && spec.set !== "build" && spec.cast.some((c) => c.pose === "climb") ? (
+        <SceneObject p={{ id: "palm", x: 3.2, z: -1.05 }} />
+      ) : null}
       {(spec.props ?? []).map((o, i) => (
         <SceneObject key={`o${i}`} p={o} />
       ))}
