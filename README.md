@@ -12,12 +12,28 @@ y úsala en Claude Code con `/100vs100`.
 Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH. Opcional: `piper-tts`
 (respaldo de voz local) con su modelo de voz descargado aparte.
 
+## Versión 2.4 (actual)
+
+Lo aprendido en el *Experimento 006* («100 en Democracia vs 100 con un Rey», remake de un vídeo de YouTube):
+
+- Decorados `palace` (crece con `hull`, con andamios, torres y trono) y `assembly` (bancos en semicírculo,
+  atril, urna y tablero de votos); palacio en vóxeles que crece en el mapa (`palaceAt` + `three/palace.ts`).
+- Vestuario narrable: corona, capa con armiño, banda de cargo electo y peto/casco de guardia; fichas con
+  barras de atributos (`stats`).
+- Objetos de mano (papeleta, pergamino, almeja, abanico, látigo) y de suelo (urna, trono, granero, atril,
+  canoa, montón de almejas, cuarentena); iconos nuevos.
+- Paneles `ration`, `vote`, `compare` y `palaceShip`; números con formato español (`fmtNum`); apuesta con
+  tercera opción (`betThird`) y texto de empates configurable (`sweepTies`).
+- `gen_voice.py` con reintentos y caché por contenido (insertar beats no vuelve a generar toda la voz).
+- Ejemplo completo en `100vs100/references/ejemplo-experimento-006/`, con `tune.ts` para ajustar el modelo
+  de 100 mundos a las cifras objetivo.
+
 ## Versión 1.0
 
 Clon del formato *Experimento 001*: dos islas que compiten por construir un barco y volver a casa,
 pausas de aprobación en el guion y en la prueba en baja calidad, un Short por vídeo.
 
-## Versión 2.2 (actual)
+## Versión 2.2
 
 Lo aprendido en el *Experimento 004* («100 Gen Z vs 100 Boomers», remake de un vídeo de YouTube):
 

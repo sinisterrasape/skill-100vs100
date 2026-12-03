@@ -49,6 +49,9 @@ export const LABELS = {
   rankTitle: "RANKING DE TRABAJO",
   checklistTitle: "¿QUÉ FALTA?",
   injury: "TOBILLO",
+  // opcionales: etiqueta de los empates del barrido y tercer botón del popup de apuesta (Exp 006: "NINGUNO")
+  sweepTies: undefined as string | undefined,
+  betThird: undefined as string | undefined,
   fx: {
     dinner: "CENA SERVIDA",
     fish: (n: number) => `PECES: ${n}`,

@@ -93,6 +93,14 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
   - A veces falla con «No audio received» en un idioma concreto. `localize.py` reintenta 10 veces y, si
     sigue fallando, se usa Piper para ese idioma (ver `guia-localizacion.md`).
   - La caché está en `localization/cache/<código>/` y hace que repetir una ejecución sea rápido.
+- **Voz principal (`gen_voice.py`, v2.4):** reintenta hasta 8 veces si edge-tts corta el audio
+  («IncompleteAudio», «No audio received») y guarda cada frase en una caché por contenido
+  (`tts_<hash>.mp3`). Insertar o reordenar beats ya no vuelve a generar las frases que no cambian.
+- **Python en Windows y rutas:** el Python de Windows no entiende `/c/...` de Git Bash dentro de un script;
+  usa `C:/...` o rutas relativas.
+- **Comprobar la plantilla de la skill:** no tiene `node_modules`. Copia `src` y `tsconfig.json` a una
+  carpeta dentro de un proyecto ya instalado y ejecuta `node ../node_modules/typescript/bin/tsc --noEmit -p .`
+  (solo deben fallar los `voz*.json`, que se generan con `npm run preparar`).
 - **Capítulos de menos de 10 s:** YouTube los ignora todos. `npm run check` lo detecta; fusiónalos.
 - **Personajes tapados por paneles en el Short vertical:** los paneles ya se reubican solos (`useTall()`
   en el HUD). Aun así, revisa fotogramas del Short.

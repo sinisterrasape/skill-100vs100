@@ -75,6 +75,10 @@ export const setLocation = (k: IslandKey, set: SetId, shipOnHill: boolean): [num
       return [c[0] + 6, c[2] - 11];
     case "powerhouse":
       return [c[0] + 2, c[2] - 10];
+    case "palace":
+      return [c[0] + 8, c[2] - 2];
+    case "assembly":
+      return [c[0] - 2, c[2] - 3];
     default:
       return [c[0] - 1.4, c[2] - 7];
   }
@@ -101,5 +105,6 @@ const findSpot = (k: IslandKey, r: number): [number, number, number] => {
 export const GOAL_SPOT = { A: findSpot("A", 1), B: findSpot("B", 1) };
 
 // The ultimos haul their hull up the hill before the storm and bring it back down to launch
+// [start, end] weeks the ship is hauled up the hill (set both to 99999 if the story never needs it)
 export const HILL_WEEKS: [number, number] = [45.5, 400];
 export const SHIP_HILL: [number, number] = [ISLAND_B[0] + 1, -9];

@@ -6,7 +6,9 @@ export type IconName =
   | "phone" | "nosignal" | "baby" | "school" | "hammer" | "grave" | "house" | "heart"
   // Exp 005 (v2.3)
   | "coffee" | "drop" | "fever" | "bulb" | "bolt" | "cross" | "bug" | "sleep" | "filter" | "pill" | "exit"
-  | "anchor" | "gear" | "stetho" | "button" | "plant" | "torch" | "brick" | "wood";
+  | "anchor" | "gear" | "stetho" | "button" | "plant" | "torch" | "brick" | "wood"
+  // Exp 006
+  | "palace" | "shield" | "shell" | "scroll" | "meeting" | "skull" | "well" | "granary";
 
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -152,6 +154,20 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M11 14V10a5 5 0 0 1 10 0v4M16 19v3" />
     </g>
   ),
+  // ---- Exp 006 ----
+  palace: <path {...S} d="M4 28V14h4v-4h3v4h3V8h4v6h3v-4h3v4h4v14zM14 28v-6h4v6M16 8V3l4 1.5L16 6" />,
+  shield: <path {...S} d="M16 4 6 8v7c0 7 5 11 10 13 5-2 10-6 10-13V8zM16 9v14M11 15h10" />,
+  shell: <path {...S} d="M4 20c0-8 5-14 12-14s12 6 12 14zM4 20h24M16 6v14M10 8l3 12M22 8l-3 12M12 24h8" />,
+  scroll: <path {...S} d="M8 6h16v20H8zM5 6h6M21 26h6M12 11h8M12 15h8M12 19h5" />,
+  meeting: (
+    <g {...S}>
+      <circle cx="16" cy="9" r="3" /><circle cx="7" cy="14" r="2.5" /><circle cx="25" cy="14" r="2.5" />
+      <path d="M11 22c0-4 2-7 5-7s5 3 5 7M3 26c0-3 2-6 4-6s4 3 4 6M21 26c0-3 2-6 4-6s4 3 4 6" />
+    </g>
+  ),
+  skull: <path {...S} d="M8 20c-2-2-3-5-3-8a11 11 0 0 1 22 0c0 3-1 6-3 8v5H8zM12 14h1M19 14h1M13 25v-3M16 25v-3M19 25v-3" />,
+  well: <path {...S} d="M6 18h20v10H6zM6 22h20M8 18V8M24 18V8M5 8h22M16 8v6M14 14h4v3h-4z" />,
+  granary: <path {...S} d="M8 14h16v12H8zM5 15 16 5l11 10M14 26v-6h4v6M8 26l-2 3M24 26l2 3" />,
 };
 
 export const Icon = ({ name, size = 34, color = "white" }: { name: IconName; size?: number; color?: string }) => (

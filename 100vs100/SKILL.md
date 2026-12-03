@@ -3,7 +3,7 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.3 · generador de formato
+# 100vs100 · v2.4 · generador de formato
 
 **Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
 - Estructura y ritmo de los beats.
@@ -98,8 +98,9 @@ ENCUESTA INICIAL — 100vs100
    `mustache`, `bag`… en `cast.ts`) y un `chips` lo nombra en ese beat.
 5. **Variedad de escenarios (lo pidió el usuario).** Usa toda la isla: además de playa, cabaña y fogata hay
    selva, río, cueva, mirador, poblado, huerto, rocas, naufragio, escuela y cocina, y desde la v2.3
-   clínica, muelle, taller, calle, cantera y central eléctrica. Ninguna combinación decorado + isla más de
-   ~5 veces en 10 min (el Exp 005 usó 18 decorados). Cada plano lleva además su apoyo visual (chip,
+   clínica, muelle, taller, calle, cantera y central eléctrica, y desde la v2.4 palacio (`palace`, crece con
+   `hull`) y asamblea al aire libre (`assembly`, con urna). Ninguna combinación decorado + isla más de
+   ~9 veces en 12 min (el Exp 005 usó 18 decorados y el Exp 006, 20). Cada plano lleva además su apoyo visual (chip,
    panel, ficha o rótulo). Si no basta, crea decorados nuevos.
 7. **Toño, personaje fijo del canal.** Sale en cada vídeo con un cameo corto (gorra roja, gafas, bigote),
    vestido del bando de cada isla.
@@ -131,7 +132,13 @@ Antes de escribir, lee las guías:
 - `references/guia-produccion.md`: comandos, tiempos, problemas conocidos y verificación.
 
 Ejemplos:
-- `references/ejemplo-experimento-005/` (**el más reciente**, Ingeniería vs Medicina, 10:57 y 162 beats):
+- `references/ejemplo-experimento-006/` (**el más reciente**, Democracia vs Rey, 11:36 y 156 beats):
+  dos sistemas de gobierno con las mismas 100 personas, semanas como unidad, palacio que crece en el mapa
+  y en el HUD (`palaceAt`), corona/capa/banda/casco de guardia, paneles `ration`, `vote`, `compare` y
+  `palaceShip`, fichas con barras (`stats`), apuesta con tercera opción (`betThird`), barrido con variantes
+  (rey listo, asambleas dobles) y `tune.ts` para ajustar el modelo a cifras objetivo. Parte de él si el
+  vídeo compara dos reglas o formas de organizarse.
+- `references/ejemplo-experimento-005/` (Ingeniería vs Medicina, 10:57 y 162 beats):
   meta `town` en meses, contador de enfermos en el HUD, 18 decorados, paneles nuevos (botones secretos,
   marcador, barco de llegados, quiz, filtro, fusible), el mismo personaje en las dos islas con ropa de su
   bando y el análisis de la referencia. Parte de él si el vídeo trata de dos carreras, oficios o ciudades.

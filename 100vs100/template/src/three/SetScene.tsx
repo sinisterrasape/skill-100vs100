@@ -141,7 +141,7 @@ const buildSet = (spec: SetSpec) => {
   const emissive: Voxel[] = [];
   const time = spec.time ?? "day";
   const S = spec.set;
-  const grassy = ["meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom", "clinic", "workshop", "street", "powerhouse"].includes(S);
+  const grassy = ["meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom", "clinic", "workshop", "street", "powerhouse", "assembly"].includes(S);
   const rocky = S === "cliff" || S === "cave" || S === "rocks";
   const jungle = S === "jungle";
   // ground
@@ -159,7 +159,11 @@ const buildSet = (spec: SetSpec) => {
         v.push({ x, y: -0.75, z, color: r() > 0.5 ? "#3d9be0" : "#358fd4" }); // stream
         continue;
       }
-      const c = S === "clinic" && Math.abs(x) <= 8 && z >= -9 && z <= 3
+      const c = S === "palace"
+        ? Math.abs(x) <= 1 && z > -6
+          ? "#b3262f" // red carpet up to the throne
+          : (x + z) % 2 ? "#cfc6b0" : "#bdb39a" // stone courtyard
+        : S === "clinic" && Math.abs(x) <= 8 && z >= -9 && z <= 3
         ? (x + z) % 2 ? "#e6e9ec" : "#d5dadf" // tiled floor
         : S === "workshop" && Math.abs(x) <= 7 && z >= -10 && z <= -1
           ? r() > 0.5 ? "#b9a27a" : "#ad9670" // packed earth under the shed
@@ -410,6 +414,56 @@ const buildSet = (spec: SetSpec) => {
     v.push(...tree(-13, -4, 6), ...tree(14, -9, 7));
     if (lit) for (const x of [3, 9]) obj("lamp", x, -0.5, 1, true);
     else for (const x of [3, 9]) obj("lampOff", x, -0.5);
+  }
+  // ---- Exp 006: the king's palace (hull = how much of it is built) and the open-air assembly ----
+  if (S === "palace") {
+    const k = Math.max(0.15, Math.min(1, spec.hull ?? 0.6));
+    const W = Math.round(5 + 7 * k); // half width of the façade
+    const Hh = Math.round(3 + 6 * k); // wall height
+    const stone = (x: number, y: number) => ((x + y) % 2 ? "#e3d9bf" : "#d6caa8");
+    for (let x = -W; x <= W; x++) for (let y = 0; y < Hh; y++) {
+      const door = Math.abs(x) <= 1 && y < 3;
+      const win = Math.abs(x) % 3 === 2 && y % 3 === 1 && y > 1;
+      v.push({ x, y: y + 0.5, z: -11, color: door ? "#5c3a20" : win ? "#1d3557" : stone(x, y) });
+    }
+    for (let x = -W; x <= W; x += 2) v.push({ x, y: Hh + 0.5, z: -11, color: "#d6caa8" }); // battlements
+    for (const tx of [-W - 1, W + 1]) {
+      for (let y = 0; y < Hh + 3; y++) v.push({ x: tx, y: y + 0.5, z: -11, sx: 2, sz: 2, color: stone(tx, y) });
+      v.push({ x: tx, y: Hh + 3.6, z: -11, sx: 2.4, sy: 1.2, sz: 2.4, color: "#b3262f" });
+      v.push({ x: tx, y: Hh + 5, z: -11, sx: 0.12, sy: 1.6, sz: 0.12, color: "#bdbdbd" }, { x: tx + 0.5, y: Hh + 5.5, z: -11, sx: 0.9, sy: 0.5, sz: 0.04, color: "#ffd23f" });
+    }
+    if (k < 0.98) {
+      // scaffolding on the unfinished upper floors
+      for (let x = -W; x <= W; x += 3) v.push({ x, y: (Hh + 3) / 2, z: -9.8, sx: 0.18, sy: Hh + 3, sz: 0.18, color: "#8a6a42" });
+      for (const y of [Hh - 1, Hh + 1.5]) v.push({ x: 0, y, z: -9.8, sx: 2 * W + 1, sy: 0.18, sz: 0.5, color: "#8a6a42" });
+      v.push({ x: W - 2, y: 0.4, z: -7.5, sx: 2.2, sy: 0.8, sz: 1.2, color: "#d6caa8" }, { x: W - 2.2, y: 1.1, z: -7.5, sx: 1.4, sy: 0.6, sz: 1.0, color: "#e3d9bf" });
+    }
+    for (const x of [-5, 5]) for (const z of [-3, -7]) for (let y = 0; y < 4; y++) v.push({ x, y: y + 0.5, z, sx: 0.8, sz: 0.8, color: y === 3 ? "#e3d9bf" : "#ece4cf" });
+    obj("throne", 0, -7.2, 1);
+    for (const x of [-3, 3]) {
+      v.push({ x, y: 1.1, z: -8.6, sx: 0.18, sy: 2.2, sz: 0.18, color: "#5c3a20" });
+      (time === "day" ? v : emissive).push({ x, y: 2.4, z: -8.6, sx: 0.36, sy: 0.4, sz: 0.36, color: "#ff9a2a" });
+    }
+    v.push(...palm(-14, -6, 7), ...palm(14, -5, 6));
+  }
+  if (S === "assembly") {
+    // log benches in a half circle around a podium, the ballot box and a tally board
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI * (0.12 + (0.76 * i) / 6);
+      const x = Math.cos(a) * 8, z = -4 - Math.sin(a) * 5.5;
+      v.push({ x, y: 0.3, z, sx: 2.6, sy: 0.6, sz: 0.7, color: i % 2 ? "#7a5230" : "#8a5f38" });
+    }
+    obj("podium", 0, -4.2);
+    obj("ballotbox", 4.2, 0.6);
+    v.push({ x: -5.5, y: 1.6, z: -9.5, sx: 0.25, sy: 3.2, sz: 0.25, color: "#5c3a20" }, { x: -1.5, y: 1.6, z: -9.5, sx: 0.25, sy: 3.2, sz: 0.25, color: "#5c3a20" });
+    v.push({ x: -3.5, y: 2.3, z: -9.6, sx: 4.4, sy: 2.2, sz: 0.15, color: "#2f3e35" });
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 4; j++) v.push({ x: -5.1 + i * 0.9 + j * 0.13, y: 2.6, z: -9.5, sx: 0.05, sy: 0.5, sz: 0.02, color: "#f2f2f2" });
+      v.push({ x: -4.7 + i * 0.9, y: 2.6, z: -9.49, sx: 0.65, sy: 0.05, sz: 0.02, color: "#f2f2f2" });
+    }
+    v.push({ x: -3.5, y: 1.75, z: -9.5, sx: 3.2, sy: 0.06, sz: 0.02, color: "#35d0e0" });
+    v.push({ x: 6, y: 2, z: -10, sx: 0.15, sy: 4, sz: 0.15, color: "#bdbdbd" }, { x: 6.6, y: 3.6, z: -10, sx: 1.2, sy: 0.7, sz: 0.04, color: "#35d0e0" });
+    v.push(...tree(-12, -8, 6), ...tree(12, -7, 7), ...bush(-10, 1), ...bush(10, 2));
   }
   // fire / torch flames handled as emissive (animated in render)
   return { v, emissive, time };

@@ -167,11 +167,27 @@ export const FichaCard = ({ ficha }: { ficha: Ficha }) => {
         {look.cap ? <div style={{ position: "absolute", left: 18, top: 8, width: 74, height: 20, background: look.cap, borderRadius: "20px 20px 2px 2px" }} /> : null}
         {look.cap ? <div style={{ position: "absolute", left: 50, top: 24, width: 50, height: 7, background: look.cap, borderRadius: 3 }} /> : null}
         {look.mask ? <div style={{ position: "absolute", left: 28, top: 62, width: 54, height: 20, background: "#9fd3ea", borderRadius: 4 }} /> : null}
+        {look.cape ? <div style={{ position: "absolute", left: 6, top: 84, width: 98, height: 12, background: "#f4f1ea", borderRadius: 4 }} /> : null}
+        {look.cape ? <div style={{ position: "absolute", left: 6, top: 96, width: 14, height: 30, background: look.cape }} /> : null}
+        {look.cape ? <div style={{ position: "absolute", left: 90, top: 96, width: 14, height: 30, background: look.cape }} /> : null}
+        {look.sash ? <div style={{ position: "absolute", left: 22, top: 104, width: 80, height: 12, background: look.sash, transform: "rotate(-30deg)" }} /> : null}
+        {look.guard ? <div style={{ position: "absolute", left: 16, top: 6, width: 78, height: 26, background: "#8d969f", borderRadius: "30px 30px 4px 4px" }} /> : null}
+        {look.guard ? <div style={{ position: "absolute", left: 48, top: -4, width: 14, height: 18, background: look.guard }} /> : null}
+        {look.crown ? <div style={{ position: "absolute", left: 18, top: 0, width: 74, height: 22, background: look.crown, clipPath: "polygon(0 100%,0 20%,18% 55%,33% 0,50% 55%,67% 0,82% 55%,100% 20%,100% 100%)" }} /> : null}
       </div>
       <div>
         <div style={{ color, fontFamily: TITLE_FONT, fontSize: 48, lineHeight: 1 }}>{look.name}</div>
         <div style={{ color: "white", fontFamily: BODY_FONT, fontWeight: 900, fontSize: 28, marginTop: 8 }}>{ficha.line1}</div>
         {ficha.line2 ? <div style={{ color: "rgba(255,255,255,0.75)", fontFamily: BODY_FONT, fontWeight: 800, fontSize: 24, marginTop: 4 }}>{ficha.line2}</div> : null}
+        {ficha.stats?.map(([label, value]) => (
+          <div key={label} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
+            <span style={{ width: 130, color: "rgba(255,255,255,0.85)", fontFamily: BODY_FONT, fontWeight: 900, fontSize: 18 }}>{label}</span>
+            <span style={{ position: "relative", width: 120, height: 14, borderRadius: 7, background: "rgba(255,255,255,0.15)", overflow: "hidden" }}>
+              <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${value}%`, background: value >= 70 ? COLORS.yellow : value <= 20 ? "#ff6b6b" : color }} />
+            </span>
+            <span style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 22 }}>{value}</span>
+          </div>
+        ))}
         {look.country ? (
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, color: "white", fontFamily: BODY_FONT, fontSize: 22 }}>
             {look.flag ? (
@@ -357,9 +373,11 @@ export const SweepGrid = ({ reveal, showResult }: { reveal: number; showResult?:
           <div style={{ fontSize: 30, fontFamily: BODY_FONT, fontWeight: 800, opacity: 0.8 }}>{LABELS.sweepCounter(Math.min(100, shown))}</div>
           {showResult ? (
             <div style={{ marginTop: 30 }}>
-              <div style={{ color: COLORS.ultimos, fontSize: 64 }}>{GROUPS.B.short} {SWEEP_STATS.bWins}</div>
-              <div style={{ color: COLORS.primeros, fontSize: 64 }}>{GROUPS.A.short} {SWEEP_STATS.aWins}</div>
-              {SWEEP_STATS.ties ? <div style={{ color: "#bbb", fontSize: 40 }}>EMPATES {SWEEP_STATS.ties}</div> : null}
+              {/* the side with more wins goes first */}
+              {(SWEEP_STATS.aWins >= SWEEP_STATS.bWins ? (["A", "B"] as const) : (["B", "A"] as const)).map((k) => (
+                <div key={k} style={{ color: k === "A" ? COLORS.primeros : COLORS.ultimos, fontSize: 60 }}>{GROUPS[k].short} {k === "A" ? SWEEP_STATS.aWins : SWEEP_STATS.bWins}</div>
+              ))}
+              {SWEEP_STATS.ties ? <div style={{ color: "#bbb", fontSize: 40 }}>{LABELS.sweepTies ?? "EMPATES"} {SWEEP_STATS.ties}</div> : null}
             </div>
           ) : null}
         </div>

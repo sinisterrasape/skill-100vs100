@@ -6,7 +6,7 @@ import { CharacterMark, FxPanel, Vignette } from "./hud/Fx";
 import { Minimap } from "./hud/Minimap";
 import { BoardPanel, Banner, Card, Chart, Chips, ChunkedSubtitle, Dim, FichaCard, Motion, NameTag, SweepGrid } from "./hud/Overlays";
 import { COLORS, TITLE_FONT } from "./hud/fonts";
-import { SAIL_WEEK, progressAt, townAt } from "./sim";
+import { SAIL_WEEK, palaceAt, progressAt, townAt } from "./sim";
 import { arrivalPath } from "./three/town";
 import { CAST } from "./story/cast";
 import { beatAt, flashesOf, IRIS, MAIN_TIMELINE, selectTimeline, SHORT_TIMELINE, TIMELINE, type TimedBeat } from "./story/timeline";
@@ -195,6 +195,7 @@ const WorldLayer = () => {
           }
           town={GOAL.kind === "town" ? { A: townAt("A", week), B: townAt("B", week) } : undefined}
           arrival={arrivalFor(s.beat, frame)}
+          palace={{ A: palaceAt("A", week), B: palaceAt("B", week) }}
           finish={s.beat.scene.kind === "map" ? s.beat.scene.finish : undefined}
         />
       </AbsoluteFill>

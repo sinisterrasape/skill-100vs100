@@ -30,6 +30,11 @@ export type KidLook = {
   stetho?: boolean; // stethoscope around the neck
   vest?: string; // hi-vis work vest colour (with reflective stripes)
   mask?: boolean; // surgical mask
+  // royalty and offices (Exp 006)
+  crown?: string; // gold crown with points and gems (colour of the gold)
+  cape?: string; // long royal cape down the back with white ermine trim
+  sash?: string; // diagonal sash across the chest (elected leader)
+  guard?: string; // guard: helmet with a crest in this colour + chest plate
 };
 
 const Box = ({ p, s, c, r }: { p: [number, number, number]; s: [number, number, number]; c: string; r?: number }) => (
@@ -367,6 +372,26 @@ export const Kid = ({
               <Box p={[0, 0.55 * H, torsoD / 2 + 0.035]} s={[0.12, 0.75 * H, 0.02]} c={look.shirt} />
             </>
           ) : null}
+          {look.cape ? (
+            <>
+              <Box p={[0, 0.2 * H, -torsoD / 2 - 0.08]} s={[torsoW + 0.3, 1.5 * H, 0.1]} c={look.cape} />
+              <Box p={[0, -0.52 * H, -torsoD / 2 - 0.08]} s={[torsoW + 0.34, 0.14, 0.12]} c="#f4f1ea" />
+              <Box p={[0, 0.92 * H, 0]} s={[torsoW + 0.36, 0.16, torsoD + 0.2]} c="#f4f1ea" />
+              {[-0.25, 0.05, 0.3].map((x) => <Box key={x} p={[x, 0.92 * H, torsoD / 2 + 0.11]} s={[0.06, 0.08, 0.02]} c="#1b1b1b" />)}
+            </>
+          ) : null}
+          {look.sash ? (
+            <>
+              {[0, 1, 2, 3, 4].map((i) => <Box key={i} p={[-0.3 + i * 0.15, 0.85 * H - i * 0.15 * H, torsoD / 2 + 0.03]} s={[0.2, 0.2, 0.03]} c={look.sash!} r={0.8} />)}
+              <Box p={[0.32, 0.18 * H, torsoD / 2 + 0.05]} s={[0.18, 0.18, 0.03]} c="#ffd23f" r={0.8} />
+            </>
+          ) : null}
+          {look.guard ? (
+            <>
+              <Box p={[0, 0.55 * H, torsoD / 2 + 0.03]} s={[torsoW * 0.85, 0.7 * H, 0.05]} c="#9aa3ad" />
+              <Box p={[0, 0.55 * H, torsoD / 2 + 0.06]} s={[0.12, 0.6 * H, 0.03]} c={look.guard} />
+            </>
+          ) : null}
           {look.coat ? (
             <>
               <Box p={[-torsoW * 0.26, 0.28 * H, 0]} s={[torsoW * 0.52 + 0.04, 1.3 * H, torsoD + 0.06]} c="#f4f6f8" />
@@ -425,6 +450,24 @@ export const Kid = ({
                 <>
                   <Box p={[0, 0.55, -0.02]} s={[0.96, 0.24, 0.96]} c={look.cap} />
                   <Box p={[0, 0.46, 0.6]} s={[0.72, 0.06, 0.42]} c={look.cap} />
+                </>
+              ) : null}
+              {look.crown ? (
+                <>
+                  <Box p={[0, 0.6, 0]} s={[0.92, 0.22, 0.92]} c={look.crown} />
+                  {[-0.36, 0, 0.36].map((x) => <Box key={x} p={[x, 0.8, 0.38]} s={[0.16, 0.24, 0.12]} c={look.crown!} />)}
+                  {[-0.36, 0, 0.36].map((x) => <Box key={x} p={[x, 0.8, -0.38]} s={[0.16, 0.24, 0.12]} c={look.crown!} />)}
+                  {[-0.38, 0.38].map((x) => <Box key={x} p={[x, 0.8, 0]} s={[0.12, 0.24, 0.16]} c={look.crown!} />)}
+                  <Box p={[0, 0.6, 0.47]} s={[0.14, 0.12, 0.03]} c="#e63946" />
+                  <Box p={[-0.26, 0.6, 0.47]} s={[0.1, 0.1, 0.03]} c="#2a9d8f" />
+                  <Box p={[0.26, 0.6, 0.47]} s={[0.1, 0.1, 0.03]} c="#2a9d8f" />
+                </>
+              ) : null}
+              {look.guard ? (
+                <>
+                  <Box p={[0, 0.56, 0]} s={[0.98, 0.32, 0.98]} c="#8d969f" />
+                  <Box p={[0, 0.42, 0.1]} s={[1.08, 0.07, 1.1]} c="#7d858f" />
+                  <Box p={[0, 0.86, -0.05]} s={[0.14, 0.3, 0.9]} c={look.guard} />
                 </>
               ) : null}
               {look.mask && pose !== "dead" ? <Box p={[0, -0.18, 0.45]} s={[0.62, 0.28, 0.03]} c="#9fd3ea" /> : null}

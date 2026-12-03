@@ -1,4 +1,4 @@
-# Guía del guion (guion.ts y short.ts) · v2.3
+# Guía del guion (guion.ts y short.ts) · v2.4
 
 El vídeo entero se dibuja a partir de una lista de **beats**. Cada beat es una frase del narrador junto
 con todo lo que se ve mientras la dice. La duración de cada beat la marca su voz, o `hold` si es más
@@ -99,6 +99,17 @@ largo. Los tipos exactos están en `template/src/story/types.ts`; el ejemplo com
 - `powerhouse`: noria que gira en el río, generador, postes y farolas. Con `dirty` el agua sale verde
   (también vale en `river`).
 
+Decorados de la v2.4 (Exp 006):
+- `palace`: patio de palacio con suelo de losas y alfombra roja, fachada con columnas, torres, almenas,
+  antorchas y trono. `hull` (0..1) es lo construido: por debajo de 0,98 lleva andamios y la fachada es más
+  baja, así el palacio crece a lo largo del vídeo.
+- `assembly`: asamblea al aire libre con bancos de troncos en semicírculo, atril, urna, tablero de votos y
+  bandera.
+
+El mapa también puede mostrar una obra que crece sobre `GOAL_SPOT` (libre si la meta es un barco):
+`palaceAt(isla, semana)` en `sim.ts` devuelve 0..1 y `three/palace.ts` la dibuja en vóxeles (muros,
+torreón, tejado rojo, torres desde 0,5 y bandera desde 0,8). En la plantilla `palaceAt` devuelve 0.
+
 Cada decorado tiene su sitio en el minimapa (`setLocation` en `three/islandsLayout.ts`). Si añades uno nuevo:
 constructor en `three/SetScene.tsx`, id en `SetId` (`story/types.ts`) y su caso en `setLocation`.
 
@@ -150,6 +161,9 @@ juan: { name: "JUAN", island: "B", shirt: "#3a86c8", pants: "#2d3b55", hair: "#1
 | `helmet`, `cap` | Casco de obra o gorra (color) |
 | `vest` | Chaleco reflectante (color) |
 | `coat`, `stetho`, `mask` | Bata blanca, estetoscopio al cuello y mascarilla |
+| `crown`, `cape` | Corona con puntas y gemas, capa con ribete de armiño (v2.4) |
+| `sash` | Banda en diagonal (cargo electo, jefe de la asamblea) |
+| `guard` | Peto y casco con cresta de guardia (color del metal) |
 
 **Si el narrador describe la ropa o el aspecto de alguien, tiene que verse.** «Camisa a cuadros y pantalón
 de campana» → `pattern: "plaid"`, `flare: true`, y un `chips` con esas prendas en ese beat. Si falta una
@@ -196,6 +210,7 @@ enfadado, `sick` triste…). Ponla siempre en los momentos emotivos.
 coconut, spear, axe, hammer, fish, torch, sign, book, rod, basket, log, stone, bowl, shovel, flag, saw,
 plank, baby, bottle, seed, phone (celular grande, legible en plano medio), charger.
 v2.3: mug (taza de café), rope, flask (matraz), wrench, cable, stetho, thermo (termómetro), clipboard, pot.
+v2.4: ballot (papeleta), scroll (pergamino/decreto), shell (almeja), fan (abanico real), whip (látigo).
 
 Sustituye al objeto que trae la pose. Si hace falta uno nuevo, añádelo en `three/props.tsx` (`HELD`): las
 herramientas largas se dibujan hacia `-y`, prolongando el brazo más allá de la mano.
@@ -210,6 +225,9 @@ table, tower, house, wall, flagpole, barrel, boat, phone, palm.
 v2.3 (`SCENE_EXTRA`): lamp, lampOff, pole, poleDown, stove, latrine, antenna, filter, fusebox, rubble,
 stonehouse, woodhut, herbs, jars, coffeepot, blocks, stakes, pipe, generator, sickbed, alarm, crossflag.
 
+v2.4: ballotbox (urna), throne (trono), granary (granero), podium (atril), canoe (canoa), shellpile
+(montón de almejas), quarantine (cordón de cuarentena).
+
 Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
 
 ## 5. Apoyos gráficos
@@ -220,8 +238,11 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
     nosignal, baby, school, hammer, grave, house, heart.
     v2.3: coffee, drop, fever, bulb, bolt, cross, bug, sleep, filter, pill, exit, anchor, gear, stetho,
     button, plant, torch, brick, wood.
+    v2.4: palace, shield, shell, scroll, meeting, skull, well, granary.
   - **No uses emojis**: salen vacíos. Si falta un icono, dibújalo como SVG en `hud/Icons.tsx`.
-- **`ficha`:** carnet del personaje, `{ id, line1, line2 }`, con la nacionalidad si la tiene. Úsala la
+- **`ficha`:** carnet del personaje, `{ id, line1, line2, stats? }`, con la nacionalidad si la tiene.
+  `stats` (v2.4): hasta 3 barras 0–100, p. ej. `[["CAPACIDAD", 92], ["AMBICIÓN", 9]]` (amarilla ≥ 70,
+  roja ≤ 20). El retrato muestra corona, capa, banda y casco. Úsala la
   primera vez que aparece cada personaje con nombre y cuando se diga un dato suyo.
 - **`fx`:** panel animado a la derecha. Hay cinco:
   - `dinner`: plato con el pescado que queda en espinas.
@@ -246,6 +267,16 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
   - `filter`: corte del filtro de agua por capas (`LABELS.fx.filterLayers`).
   - `fuse`: fusible que echa humo y se apaga una bombilla.
 
+  Paneles de la v2.4 (Exp 006):
+  - `ration`: dos platos con su ración; `names: [izq, der]`, `count: [1.35, 1]` (muestra «×1,35»).
+  - `vote`: urna y dos barras de candidatos en %; `names` = candidatos, `count` = votos.
+  - `compare`: dos vidas lado a lado (columna A y B con el nombre corto del grupo); `names: [textoA,
+    textoB]` con `|` como salto de línea. **Renglones de ≤ 12 caracteres** (4 como máximo): el tamaño se
+    ajusta solo, pero una línea larga queda ilegible.
+  - `palaceShip`: siluetas de palacio y barco a escala (raíz del coste); `count: [palacio, barco]`.
+
+  Los números de `bars`, `counter` y el HUD usan formato español (punto de miles, coma decimal: `fmtNum`).
+
   Para uno nuevo, añádelo en `hud/Fx.tsx`, en `FxKind` y en `LABELS.fx`.
 - **Contadores en el HUD (genéricos desde v2.3):** junto a la barra de cada isla van los contadores de
   `HUD_STATS` en `sim.ts`: `{ key, icon, islands, hideZero?, alert? }`, con su curva en `STATS[key]`.
@@ -256,7 +287,10 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
   - `tremble`: temblor.
   - `dizzy`: mareo.
   - `angry`: globo de enfado.
-- **`label`:** cartel arriba. **`stamp`:** sello grande.
+- **`label`:** cartel arriba. **`stamp`:** sello grande. El `label` va arriba al centro: si el personaje
+  del plano tiene `tag`, se pisan; en ese beat quita el `tag` o mueve el texto al `label`.
+- **Apuesta con tercera opción (v2.4):** `LABELS.betThird` (p. ej. `"NINGUNO"`) añade un tercer botón
+  gris al popup y usa los nombres cortos; `LABELS.sweepTies` cambia el texto «EMPATES» del barrido.
 - **`board`:** solo si la historia tiene una tabla (de ranking, de tareas, de votos…).
   - `mode`: `rank` o `check`.
   - Los textos y nombres están en `config.ts`.
@@ -370,4 +404,12 @@ al género: «cincuenta y uno casas» es una errata que se coló hasta el render
   `set` + isla (máximo ~5 por combinación en 10 min; el Exp 005 usó 18 decorados distintos).
 - **Narración en paralelo A/B:** si se alternan las islas en el mismo periodo, reparte los meses para que
   sigan creciendo (A 45–46.2, B 46.3–47.8…), o el contador retrocede.
+- **Semanas como unidad (Exp 006):** con `WEEKS_PER_YEAR = 52` el HUD dice «AÑO n · SEMANA w» y la tabla
+  de aprobación titula la columna «Semana». Un vídeo de ~12 min cubre bien 8–9 años.
+- **Ajustar el modelo a cifras objetivo:** `references/ejemplo-experimento-006/tune.ts` hace una búsqueda
+  en rejilla sobre los parámetros `T` de `sim.ts` hasta acercarse a los números que pide la historia (92 de
+  100, el rey cae en ≤ 6…). Las constantes derivadas de `T` deben leerse dentro de las funciones, no
+  copiarse al importar, o la búsqueda no las varía.
+- **Variantes en el barrido:** `computeSweep()` puede correr el mismo modelo con otra regla (rey listo,
+  asambleas dobles) y dar sus propias cifras para el epílogo.
 - **`crouch` con casco:** visto de frente tapa la cara; para «mide con una cuerda» usa `hold` + `rope`.

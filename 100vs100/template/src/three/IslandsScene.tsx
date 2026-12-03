@@ -15,6 +15,7 @@ import { GOAL } from "../story/config";
 import { Fireworks } from "./Fauna";
 import { VoxelSet } from "./voxels";
 import { shipVoxels } from "./ship";
+import { palaceVoxels } from "./palace";
 import { townVoxels } from "./town";
 import type { TownState } from "../sim";
 
@@ -106,6 +107,19 @@ const Town = ({ k, s, night }: { k: IslandKey; s: TownState; night: boolean }) =
   );
 };
 
+// Exp 006: the king's palace grows on the east arm of the island (GOAL_SPOT is free when the goal is a ship)
+const Palace = ({ k, p }: { k: IslandKey; p: number }) => {
+  const q = Math.round(p * 40) / 40;
+  const vox = useMemo(() => palaceVoxels(q), [q]);
+  if (q <= 0.005) return null;
+  const [gx, gz, gy] = GOAL_SPOT[k];
+  return (
+    <group position={[gx, gy, gz]}>
+      <VoxelSet voxels={vox} />
+    </group>
+  );
+};
+
 // newcomers' boat: a finished ship sailing into the lagoon, rocking on the waves
 const ARRIVAL_VOX = shipVoxels(1, {});
 const ArrivalBoat = ({ x, z, t }: { x: number; z: number; t: number }) => (
@@ -128,6 +142,7 @@ export const IslandsScene = ({
   finish,
   town,
   arrival,
+  palace,
 }: {
   pose: CamPose;
   storm: number;
@@ -142,6 +157,7 @@ export const IslandsScene = ({
   finish?: IslandKey; // fireworks over that island
   town?: { A: TownState; B: TownState }; // GOAL.kind "town": each island's city this month
   arrival?: { x: number; z: number }; // the yearly boat of newcomers sailing in
+  palace?: { A: number; B: number }; // Exp 006: how built each island's palace is (0..1, from palaceAt in sim.ts)
 }) => {
   const { width, height } = useVideoConfig();
   const frame = useCurrentFrame();
@@ -196,6 +212,8 @@ export const IslandsScene = ({
       ))}
       {town ? <Town k="A" s={town.A} night={night > 0.5 || dusk > 0.6} /> : null}
       {town ? <Town k="B" s={town.B} night={night > 0.5 || dusk > 0.6} /> : null}
+      {palace ? <Palace k="A" p={palace.A} /> : null}
+      {palace ? <Palace k="B" p={palace.B} /> : null}
       {arrival ? <ArrivalBoat x={arrival.x} z={arrival.z} t={t} /> : null}
       <MapClouds t={t} storm={storm} dusk={dusk} night={night} />
       {boarding ? <Boarding {...boarding} t={t} /> : null}

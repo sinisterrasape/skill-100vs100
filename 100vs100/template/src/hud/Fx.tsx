@@ -420,10 +420,119 @@ const Counter = ({ title, icon, count, color }: { title: string; icon: IconName;
           <Icon name={icon} size={104} color={color} />
         </div>
       </foreignObject>
-      <text x={70} y={-12} fill="white" fontFamily={TITLE_FONT} fontSize={96} textAnchor="middle">{v}</text>
+      <text x={70} y={-12} fill="white" fontFamily={TITLE_FONT} fontSize={v >= 10000 ? 72 : 96} textAnchor="middle">{fmtNum(v)}</text>
       {Array.from({ length: Math.min(30, Math.max(dots, 0)) }, (_, i) => (
         <Person key={i} x={-175 + (i % 15) * 25} y={50 + Math.floor(i / 15) * 38} color={color} s={0.7} />
       ))}
+    </Panel>
+  );
+};
+
+// Spanish number format: 9.452 · 1,89 (the decimals of the target decide the decimals shown)
+export const fmtNum = (target: number, v = target) => {
+  const dec = Number.isInteger(target) ? 0 : Math.round(target * 10) === target * 10 ? 1 : 2;
+  const [i, d] = v.toFixed(dec).split(".");
+  return i.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (d ? "," + d : "");
+};
+
+// ---------------- Exp 006 panels ----------------
+// Two plates: count = [left portions, right portions] (e.g. guards 1,25 vs people 1), names = [left label, right label]
+const Ration = ({ title, names, count }: { title: string; names: string[]; count: [number, number] }) => {
+  const f = useCurrentFrame();
+  const plate = (i: number) => {
+    const k = count[i] / Math.max(count[0], count[1]);
+    const x = i ? 100 : -100;
+    const color = i ? COLORS.ultimos : COLORS.yellow;
+    return (
+      <g key={i} transform={`translate(${x} -10)`} opacity={pop(f, i * 8)}>
+        <ellipse cx={0} cy={30} rx={80} ry={24} fill="#e8e8e8" />
+        <ellipse cx={0} cy={26} rx={62} ry={16} fill="#cfd4da" />
+        {Array.from({ length: Math.max(1, Math.round(6 * k)) }, (_, j) => (
+          <g key={j} transform={`translate(${(j % 3 - 1) * 36} ${12 - Math.floor(j / 3) * 26}) scale(0.55)`} opacity={pop(f, 10 + i * 8 + j * 3)}>
+            <FishShape />
+          </g>
+        ))}
+        <text x={0} y={-60} fill={color} fontFamily={TITLE_FONT} fontSize={44} textAnchor="middle">×{fmtNum(count[i])}</text>
+        <text x={0} y={90} fill="white" fontFamily={TITLE_FONT} fontSize={26} textAnchor="middle">{names[i]}</text>
+      </g>
+    );
+  };
+  return <Panel title={title} color={COLORS.yellow}>{[plate(0), plate(1)]}</Panel>;
+};
+
+// Ballot box with papers dropping in and a tally for each candidate (names) with its votes (count)
+const Vote = ({ title, names, count, color }: { title: string; names: string[]; count: [number, number]; color: string }) => {
+  const f = useCurrentFrame();
+  const total = Math.max(1, count[0] + count[1]);
+  return (
+    <Panel title={title} color={color}>
+      <rect x={-185} y={-30} width={110} height={90} rx={6} fill="#e9eef3" />
+      <rect x={-185} y={-36} width={110} height={10} fill={color} />
+      <rect x={-150} y={-34} width={40} height={5} fill="#111" />
+      {Array.from({ length: 4 }, (_, i) => {
+        const y = ((f * 2.4 + i * 26) % 100) - 120;
+        return <rect key={i} x={-140 + (i % 2) * 10} y={y} width={22} height={28} fill="#fbfbf5" stroke="#999" opacity={y < -40 ? 1 : 0} />;
+      })}
+      {names.slice(0, 2).map((n, i) => {
+        const w = interpolate(f, [10 + i * 6, 46 + i * 6], [0, count[i] / total], { ...clamp, easing: Easing.out(Easing.cubic) });
+        const win = count[i] >= count[1 - i];
+        return (
+          <g key={i} transform={`translate(-55 ${-70 + i * 90})`}>
+            <text x={0} y={0} fill={win ? COLORS.yellow : "white"} fontFamily={TITLE_FONT} fontSize={28}>{n}</text>
+            <rect x={0} y={12} width={230} height={30} rx={15} fill="rgba(255,255,255,0.12)" />
+            <rect x={0} y={12} width={230 * w} height={30} rx={15} fill={win ? color : "#8a9099"} />
+            <text x={240} y={36} fill="white" fontFamily={TITLE_FONT} fontSize={26} textAnchor="end">{Math.round(w * 100)}%</text>
+          </g>
+        );
+      })}
+    </Panel>
+  );
+};
+
+// Two lives side by side: names = [left text, right text]; each text can use "|" to break lines
+const Compare = ({ title, names }: { title: string; names: string[] }) => {
+  const f = useCurrentFrame();
+  const col = (i: number) => {
+    const color = i ? COLORS.ultimos : COLORS.primeros;
+    const lines = (names[i] ?? "").split("|");
+    return (
+      <g key={i} transform={`translate(${i ? 5 : -195} -100)`} opacity={pop(f, i * 12)}>
+        <rect x={0} y={0} width={190} height={210} rx={12} fill={`${color}22`} stroke={color} strokeWidth={3} />
+        <text x={95} y={34} fill={color} fontFamily={TITLE_FONT} fontSize={26} textAnchor="middle">{i ? GROUPS.B.short : GROUPS.A.short}</text>
+        {lines.map((l, j) => (
+          <text key={j} x={95} y={78 + j * 36} fill="white" fontFamily={TITLE_FONT} fontSize={Math.min(24, Math.floor(290 / Math.max(1, l.length)))} textAnchor="middle">{l}</text>
+        ))}
+      </g>
+    );
+  };
+  return <Panel title={title} color={COLORS.yellow}>{[col(0), col(1)]}</Panel>;
+};
+
+// Palace vs ship: both silhouettes scaled by their cost in worker-weeks (count = [palace, ship])
+const PalaceShip = ({ title, count }: { title: string; count: [number, number] }) => {
+  const f = useCurrentFrame();
+  const g = interpolate(f, [6, 40], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const max = Math.max(count[0], count[1]);
+  const ks = Math.sqrt(count[1] / max), kp = Math.sqrt(count[0] / max);
+  return (
+    <Panel title={title} color={COLORS.ultimos}>
+      <g transform={`translate(-95 40) scale(${ks})`}>
+        <path d="M-80 0h160l-25 35h-110z" fill="#8a5a33" />
+        <rect x={-4} y={-110} width={8} height={110} fill="#5c3a20" />
+        <path d="M6 -105l60 70H6z" fill="#f2ead8" />
+      </g>
+      <text x={-95} y={100} fill="white" fontFamily={TITLE_FONT} fontSize={26} textAnchor="middle">BARCO {fmtNum(count[1])}</text>
+      <g transform={`translate(95 75) scale(${kp * g})`}>
+        <rect x={-70} y={-90} width={140} height={90} fill="#e3d9bf" />
+        <rect x={-90} y={-130} width={36} height={130} fill="#d6caa8" />
+        <rect x={54} y={-130} width={36} height={130} fill="#d6caa8" />
+        <path d="M-96 -130l22 -34 22 34zM48 -130l24 -34 24 34z" fill="#b3262f" />
+        <rect x={-18} y={-45} width={36} height={45} fill="#5c3a20" />
+        <path d="M-30 -90l30 -40 30 40z" fill="#b3262f" />
+        <rect x={-2} y={-160} width={4} height={30} fill="#bdbdbd" />
+        <rect x={2} y={-160} width={20} height={12} fill="#ffd23f" />
+      </g>
+      <text x={95} y={100} fill={COLORS.yellow} fontFamily={TITLE_FONT} fontSize={26} textAnchor="middle">PALACIO {fmtNum(Math.round(count[0] * g))}</text>
     </Panel>
   );
 };
@@ -442,7 +551,7 @@ const Bars = ({ title, names, count }: { title: string; names: string[]; count: 
         <rect x={0} y={0} width={270} height={34} rx={17} fill="rgba(255,255,255,0.12)" />
         <rect x={0} y={0} width={(270 * w) / max} height={34} rx={17} fill={color} />
         <text x={282} y={29} fill="white" fontFamily={TITLE_FONT} fontSize={32}>
-          {Number.isInteger(target) ? Math.round(w) : w.toFixed(1)}{names[2] ? ` ${names[2]}` : ""}
+          {fmtNum(target, w)}{names[2] ? ` ${names[2]}` : ""}
         </text>
       </g>
     );
@@ -531,6 +640,10 @@ export const FxPanel = ({ kind, names, side, count, title, icon, week = 0 }: { k
   if (kind === "filter") return <Filter />;
   if (kind === "fuse") return <Fuse />;
   if (kind === "quiz") return <Quiz title={title ?? LABELS.fx.quiz} names={names ?? []} answer={count?.[0]} />;
+  if (kind === "ration") return <Ration title={title ?? ""} names={names ?? ["", ""]} count={c2 ?? [1, 1]} />;
+  if (kind === "vote") return <Vote title={title ?? ""} names={names ?? ["", ""]} count={c2 ?? [1, 1]} color={side ? color : COLORS.primeros} />;
+  if (kind === "compare") return <Compare title={title ?? ""} names={names ?? ["", ""]} />;
+  if (kind === "palaceShip") return <PalaceShip title={title ?? ""} count={c2 ?? [1, 1]} />;
   if (kind === "deadPhone") return <DeadPhone />;
   if (kind === "babyNames") return <BabyNames names={names ?? []} color={color} />;
   if (kind === "school") return <School />;

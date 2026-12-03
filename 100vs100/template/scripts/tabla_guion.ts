@@ -2,7 +2,7 @@
 // (scene, characters with pose/object, ground objects, chips, panel, labels). Run: npx tsx scripts/tabla_guion.ts
 import { writeFileSync } from "fs";
 import { CAST } from "../src/story/cast";
-import { EXPERIMENT, GROUPS } from "../src/story/config";
+import { EXPERIMENT, GOAL, GROUPS, WEEKS_PER_YEAR } from "../src/story/config";
 import { MAIN_TIMELINE, SHORT_TIMELINE } from "../src/story/timeline";
 import type { TimedBeat } from "../src/story/timeline";
 
@@ -18,7 +18,7 @@ const where = (b: TimedBeat) => {
     return `${s.set} · isla ${s.island}${flags ? ` (${flags})` : ""}`;
   }
   if (s.kind === "card") return `Tarjeta «${s.title}»`;
-  if (s.kind === "chart") return "Gráfica de habitantes";
+  if (s.kind === "chart") return `Gráfica: ${GOAL.label.toLowerCase()}`;
   if (s.kind === "sweep") return "Cuadrícula de 100 mundos";
   return "Encuesta (apuesta)";
 };
@@ -41,7 +41,7 @@ const support = (b: TimedBeat) =>
     .join("; ");
 const esc = (t: string) => t.replace(/\|/g, "/");
 const table = (beats: TimedBeat[]) =>
-  ["| # | Min | Mes | Frase | Escena | Personajes y objetos | Apoyo visual |", "|---|---|---|---|---|---|---|"]
+  [`| # | Min | ${WEEKS_PER_YEAR === 12 ? "Mes" : "Semana"} | Frase | Escena | Personajes y objetos | Apoyo visual |`, "|---|---|---|---|---|---|---|"]
     .concat(beats.map((b) => `| ${b.index + 1} | ${mmss(b.start)} | ${b.week} | ${esc(b.text.replace(/\*/g, ""))} | ${esc(where(b))} | ${esc(who(b))} | ${esc(support(b))} |`))
     .join("\n");
 

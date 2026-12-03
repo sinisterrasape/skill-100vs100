@@ -1,4 +1,5 @@
 import { mulberry32 } from "./random";
+import type { IconName } from "./hud/Icons";
 
 // ---------------------------------------------------------------------------
 // World #4417 (the one the story follows).
@@ -28,8 +29,10 @@ export const MAX_WEEK = 420;
 // Cada contador: key (su curva en STATS), icon, islas donde se ve, hideZero (solo si > 0), alert (en rojo).
 // Ejemplo: { key: "fever", icon: "fever", islands: ["A", "B"], hideZero: true, alert: true }
 // (references/ejemplo-experimento-005/sim.ts). Las curvas son (semana, valor).
-export type HudStat = { key: string; icon: "fever" | "baby" | "phone" | "bulb" | "house"; islands: IslandId[]; hideZero?: boolean; alert?: boolean };
+export type HudStat = { key: string; icon: IconName; islands: IslandId[]; hideZero?: boolean; alert?: boolean };
 export const HUD_STATS: HudStat[] = [];
+// Palacio u otra obra que crece en el mapa sobre GOAL_SPOT (0..1). Ejemplo: references/ejemplo-experimento-006/sim.ts.
+export const palaceAt = (_id: IslandId, _week: number) => 0;
 const STATS: Record<string, Record<IslandId, [number, number][]>> = {};
 const interpStat = (k: [number, number][], week: number) => {
   if (week <= k[0][0]) return k[0][1];

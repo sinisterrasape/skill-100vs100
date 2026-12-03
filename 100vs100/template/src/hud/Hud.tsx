@@ -12,7 +12,7 @@ type Extra = { icon: IconName; value: number; alert?: boolean };
 const Pill = ({ e, color }: { e: Extra; color: string }) => (
   <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "2px 10px 2px 6px", borderRadius: 10, background: "rgba(255,255,255,0.1)", border: `2px solid ${e.alert ? "#ff6b6b" : color}88` }}>
     <Icon name={e.icon} size={24} color={e.alert ? "#ff8a8a" : color} />
-    <span style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 24, minWidth: 30 }}>{e.value}</span>
+    <span style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 24, minWidth: 30 }}>{String(e.value).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}</span>
   </div>
 );
 const Race = ({ label, value, color, flip, extras = [] }: { label: string; value: number; color: string; flip?: boolean; extras?: Extra[] }) => (
@@ -173,8 +173,10 @@ export const ChoicePopup = () => {
     >
       <div style={{ color: "white", fontFamily: TITLE_FONT, fontSize: 52, textAlign: "center", marginBottom: 24 }}>{LABELS.betQuestion}</div>
       <div style={{ display: "flex", gap: 24 }}>
-        {button(GROUPS.A.hundred, COLORS.primeros, 0)}
-        {button(GROUPS.B.hundred, COLORS.ultimos, 1)}
+        {/* optional third answer (Exp 006: «ninguno vuelve»): then the short names fit better */}
+        {button(LABELS.betThird ? GROUPS.A.short : GROUPS.A.hundred, COLORS.primeros, 0)}
+        {button(LABELS.betThird ? GROUPS.B.short : GROUPS.B.hundred, COLORS.ultimos, 1)}
+        {LABELS.betThird ? button(LABELS.betThird, "#b0b6bf", 2) : null}
       </div>
     </Interactive.Div>
   );

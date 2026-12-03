@@ -12,6 +12,7 @@ Solo regenera las líneas cuyo texto, voz, velocidad o recorte cambiaron.
 import asyncio
 import hashlib
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -69,9 +70,22 @@ async def main() -> None:
         raw = RAW_DIR / name
         key = hashlib.sha1(f"{VOICE}|{RATE}|{PITCH}|{TRIM}|{line['text']}".encode()).hexdigest()[:12]
         prev = old.get(name)
-        if not (prev and prev.get("key") == key and path.exists()):
-            await edge_tts.Communicate(line["text"], VOICE, rate=RATE, pitch=PITCH).save(str(raw))
+        cached = RAW_DIR / f"tts_{key}.mp3"  # content-addressed cache: inserting a beat no longer re-voices the rest
+        if not (prev and prev.get("key") == key and path.exists()) and cached.exists():
+            trim(cached, path)
+        elif not (prev and prev.get("key") == key and path.exists()):
+            # edge-tts sometimes closes the connection mid-line (IncompleteAudio, 1006): retry with a pause
+            for attempt in range(8):
+                try:
+                    await edge_tts.Communicate(line["text"], VOICE, rate=RATE, pitch=PITCH).save(str(raw))
+                    break
+                except Exception as e:  # noqa: BLE001
+                    if attempt == 7:
+                        raise
+                    print(f"  reintento {attempt + 1} ({name}): {type(e).__name__}")
+                    await asyncio.sleep(2 + attempt * 2)
             trim(raw, path)
+            shutil.copyfile(raw, cached)
             made += 1
         meta.append({"file": name, "duration": round(duration(path), 3), "key": key})
     (ROOT / f"voz{SUFFIX}.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")

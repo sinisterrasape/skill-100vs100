@@ -8,7 +8,9 @@ export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist"
   // more corners of the island
   | "jungle" | "river" | "cave" | "lookout" | "village" | "garden" | "rocks" | "wreck" | "classroom" | "kitchen"
   // town sets (Exp 005): clinic, pier, workshop, town street, stone quarry, water-wheel power plant
-  | "clinic" | "dock" | "workshop" | "street" | "quarry" | "powerhouse";
+  | "clinic" | "dock" | "workshop" | "street" | "quarry" | "powerhouse"
+  // Exp 006: king's palace courtyard (hull = how built the palace is) and open-air assembly with ballot box
+  | "palace" | "assembly";
 export type TimeOfDay = "day" | "dusk" | "night";
 export type Pose =
   | "stand" | "talk" | "point" | "carry" | "lie" | "sit" | "work" | "shake" | "climb" | "cheer" | "hold" | "walk" | "deny"
@@ -18,14 +20,18 @@ export type Pose =
 export type PropId =
   | "coconut" | "spear" | "axe" | "hammer" | "fish" | "torch" | "sign" | "book" | "rod" | "basket" | "log"
   | "stone" | "bowl" | "shovel" | "flag" | "saw" | "plank" | "baby" | "bottle" | "seed" | "phone" | "charger"
-  | "mug" | "rope" | "flask" | "wrench" | "cable" | "stetho" | "thermo" | "clipboard" | "pot";
+  | "mug" | "rope" | "flask" | "wrench" | "cable" | "stetho" | "thermo" | "clipboard" | "pot"
+  // Exp 006
+  | "ballot" | "scroll" | "shell" | "fan" | "whip";
 // objects placed on the ground of a close-up set (see three/props.tsx)
 export type SceneObjId =
   | "grave" | "tent" | "crate" | "fishpile" | "cocopile" | "woodpile" | "rockpile" | "campfire" | "well" | "crop"
   | "banner" | "cradle" | "bed" | "table" | "tower" | "house" | "wall" | "flagpole" | "barrel" | "boat" | "phone" | "palm"
   // Exp 005
   | "lamp" | "lampOff" | "pole" | "poleDown" | "stove" | "latrine" | "antenna" | "filter" | "fusebox" | "rubble"
-  | "stonehouse" | "woodhut" | "herbs" | "jars" | "coffeepot" | "blocks" | "stakes" | "pipe" | "generator" | "sickbed" | "alarm" | "crossflag";
+  | "stonehouse" | "woodhut" | "herbs" | "jars" | "coffeepot" | "blocks" | "stakes" | "pipe" | "generator" | "sickbed" | "alarm" | "crossflag"
+  // Exp 006
+  | "ballotbox" | "throne" | "granary" | "podium" | "canoe" | "shellpile" | "quarantine";
 export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
 // any key of CAST in cast.ts (as many named characters as the story needs)
 export type CharId = string;
@@ -72,14 +78,18 @@ export type BoardSpec = {
 // Small animated stat token ("🔥 FOGATAS: 0") that backs up what the narrator says
 export type Chip = { icon: IconName; text: string; color?: LabelColor };
 // Character card shown when the narrator introduces someone
-export type Ficha = { id: CharId; line1: string; line2?: string };
+// stats (Exp 006): up to 3 score bars 0–100 shown on the card, e.g. [["CAPACIDAD", 92], ["AMBICIÓN", 9]]
+export type Ficha = { id: CharId; line1: string; line2?: string; stats?: [string, number][] };
 
 // Animated pictogram that acts out what the narrator says
 // Exp 005: buttons (secret buttons; names = labels, count = [pressed before, pressed after]) · score (year scoreboard from sim)
 //   arrivals (count = [stay, leave]) · counter (fxTitle + fxIcon + count [from, to]) · bars (fxTitle, names [A, B], count [a, b])
 //   filter (water filter layers) · fuse (smoking fuse, then light) · quiz (fxTitle, names = options, count = [answer index] or none)
 export type FxKind = "dinner" | "fish3" | "raft" | "tide" | "fishLost" | "deadPhone" | "babyNames" | "school" | "workers"
-  | "buttons" | "score" | "arrivals" | "counter" | "bars" | "filter" | "fuse" | "quiz";
+  | "buttons" | "score" | "arrivals" | "counter" | "bars" | "filter" | "fuse" | "quiz"
+  // Exp 006: ration (two plates, count = [left, right] portions) · vote (ballot box + tally; names = candidates, count = votes)
+  //   compare (two lives side by side: names = [left text, right text], fxTitle) · palaceShip (palace vs ship size; count = [palace, ship] worker-weeks)
+  | "ration" | "vote" | "compare" | "palaceShip";
 // Effect drawn on a character in a close-up
 export type Mark = { id: CharId; kind: "injury" | "tremble" | "dizzy" | "angry" };
 
