@@ -12,7 +12,20 @@ y úsala en Claude Code con `/100vs100`.
 Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH. Opcional: `piper-tts`
 (respaldo de voz local) con su modelo de voz descargado aparte.
 
-## Versión 2.8 (actual)
+## Versión 2.9 (actual)
+
+Proceso optimizado para gastar menos contexto, tokens y tiempo (después del *Experimento 010*):
+
+- `100vs100/PROTOCOLO.md`: el vídeo se hace en **tres sesiones limpias** (S1 encuesta y guion con Opus, S2 prueba
+  con Sonnet, S3 máster y entrega con Sonnet). Al aprobar una fase, la sesión deja `ESTADO.md` al día y abre ella
+  misma la siguiente. Incluye qué modelo hace cada tarea (subagentes `opus`, `sonnet` y `haiku`), reglas de
+  contexto, motor congelado por defecto y qué hacer si un paso falla dos veces.
+- `template/ESTADO.md`: traspaso entre sesiones (máximo 40 líneas).
+- `npm run hoja -- <frames>`: hojas de contactos 3×3 en vez de fotogramas sueltos.
+- `npm run hud -- <frames>`: franjas del HUD a 1080p apiladas en una imagen.
+- `npm run verificar`: verificación final de la entrega en una orden (ZIP, duraciones, LUFS, `out/` limpio).
+
+## Versión 2.8
 
 Lo aprendido en el *Experimento 010* («100 cerebritos vs 100 musculosos fundan una ciudad», idea propia):
 

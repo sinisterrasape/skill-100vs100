@@ -10,6 +10,8 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
 | `npm run preparar` | guion → voz española → línea de tiempo → música y efectos (vídeo + Short) | 2–4 min |
 | `npm run beats` | Lista los beats con su minuto (para elegir frames y capítulos) | instantáneo |
 | `npm run stills -- 120 900 3000` | Fotogramas de prueba en `out/check/` (`COMP=Short` para el Short) | ~10 s/frame |
+| `npm run hoja -- <frames>` | **v2.9.** Hojas de contactos 3×3 en `out/check/hoja_N.jpg` (9 frames por hoja, a 0,5). Úsala en vez de stills sueltos: una imagen en el contexto | ~10 s/frame |
+| `npm run hud -- <frames>` | **v2.9.** Franja del HUD a 1080p de cada frame, apiladas en `out/check/hud.jpg` | ~15 s/frame |
 | `npm run dev` | Remotion Studio para ver el vídeo en el navegador | — |
 | `npm run prueba` | Vídeo completo 1080p muy comprimido para revisar | ~15–18 min |
 | `npm run prueba-short` | Short para revisar | ~2 min |
@@ -19,6 +21,7 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
 | `npm run loc -- <modulo.py> ...` | Vuelca los textos de cada idioma (módulos `.py` con `D = {...}`) en `localization/<cod>.json` y valida título, nº de frases, tags y capítulos | instantáneo |
 | `npm run entrega` | Doblaje de los 9 idiomas no principales, SRT, metadatos, `RESUMEN.txt` y ZIP (la carpeta intermedia se borra) | 5–15 min (más si hay que generar voces) |
 | `npm run tempos` | Tras la entrega: lista las frases dobladas que necesitan acelerarse más de x1.10 | ~1 min |
+| `npm run verificar` | **v2.9.** Integridad del ZIP, duración de cada pista frente a su vídeo, −16 LUFS ± 1 y `out/` limpio. Imprime solo fallos y una línea `OK · …` | ~2–4 min |
 
 - Lanza los renders y la entrega en segundo plano.
 - `npm run voz` y `npm run audio` se pueden ejecutar por separado.

@@ -11,6 +11,8 @@
         "preparar": "npm run guion && npm run voz && npm run timeline && npm run audio",
         "beats": "tsx scripts/beats.ts",
         "stills": "node scripts/stills.cjs",
+        "hoja": "node scripts/stills.cjs --hoja",
+        "hud": "node scripts/stills.cjs --hud",
         "prueba": "remotion render VideoCompleto out/prueba_baja.mp4 --crf=32 --jpeg-quality=70 --concurrency=2",
         "prueba-short": "remotion render Short out/short_baja.mp4 --crf=30 --jpeg-quality=75 --concurrency=2",
         "master": "remotion render VideoCompleto out/video_master.mp4 --crf=16 --jpeg-quality=95 --audio-bitrate=320k --concurrency=2",
@@ -18,6 +20,7 @@
         "check": "python scripts/localize.py --check",
         "entrega": "python scripts/localize.py",
         "tempos": "python scripts/tempos.py",
+        "verificar": "python scripts/verificar.py",
         "loc": "python -I scripts/build_loc.py"
     },
     "keywords": [],

@@ -3,7 +3,11 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.8 · generador de formato
+# 100vs100 · v2.9 · generador de formato
+
+> **Arranque (v2.9): sigue `PROTOCOLO.md`.** El vídeo se hace en tres sesiones limpias (guion · prueba ·
+> entrega) que se pasan el testigo con `ESTADO.md`, con el modelo adecuado en cada fase. Este archivo y las
+> guías son el manual de consulta: búscalos con `grep -n` y lee solo el rango que necesites.
 
 **Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
 - Estructura y ritmo de los beats.
@@ -189,7 +193,8 @@ Ejemplos:
 
 ## Flujo de trabajo
 
-Lleva una lista de tareas visible. Hay dos pausas de aprobación.
+El orden, las pausas, los modelos y el traspaso entre sesiones están en `PROTOCOLO.md` (manda sobre esta
+sección). Aquí queda el detalle de cada paso. Lleva una lista de tareas visible.
 
 ### Fase 1 · Concepto y guion (pausa 1)
 
