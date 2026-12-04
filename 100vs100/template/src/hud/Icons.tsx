@@ -8,7 +8,9 @@ export type IconName =
   | "coffee" | "drop" | "fever" | "bulb" | "bolt" | "cross" | "bug" | "sleep" | "filter" | "pill" | "exit"
   | "anchor" | "gear" | "stetho" | "button" | "plant" | "torch" | "brick" | "wood"
   // Exp 006
-  | "palace" | "shield" | "shell" | "scroll" | "meeting" | "skull" | "well" | "granary";
+  | "palace" | "shield" | "shell" | "scroll" | "meeting" | "skull" | "well" | "granary"
+  // Exp 008 (v2.6): coa (digging stick), volcano, hammock, sword (war), ship (foreign sails), chain (servitude)
+  | "coa" | "volcano" | "hammock" | "sword" | "ship" | "chain";
 
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -168,6 +170,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
   skull: <path {...S} d="M8 20c-2-2-3-5-3-8a11 11 0 0 1 22 0c0 3-1 6-3 8v5H8zM12 14h1M19 14h1M13 25v-3M16 25v-3M19 25v-3" />,
   well: <path {...S} d="M6 18h20v10H6zM6 22h20M8 18V8M24 18V8M5 8h22M16 8v6M14 14h4v3h-4z" />,
   granary: <path {...S} d="M8 14h16v12H8zM5 15 16 5l11 10M14 26v-6h4v6M8 26l-2 3M24 26l2 3" />,
+  coa: <path {...S} d="M9 4 22 27M22 27l1.5 2.5M7 5.5l3.5-2M4 29h24M17 25c2-2 5-2 7 0" />,
+  volcano: <path {...S} d="M3 28 12 12h8l9 16zM12 12l2 4 2-3 2 3 2-4M14 9c-1-3 1-5 3-5M18 8c1-2 3-3 5-2" />,
+  hammock: <path {...S} d="M4 6v22M28 6v22M4 10c4 10 20 10 24 0M9 15h14" />,
+  sword: <path {...S} d="M24 4 10 18M26 6l-2-2M8 16l8 8M9 23l-5 5M12 20l-3 3" />,
+  ship: <path {...S} d="M4 22h24l-4 6H8zM16 4v18M16 5l9 13h-9M16 8l-8 10h8" />,
+  chain: <path {...S} d="M6 14a5 5 0 0 1 7-7l3 3M26 18a5 5 0 0 1-7 7l-3-3M12 20l8-8" />,
 };
 
 export const Icon = ({ name, size = 34, color = "white" }: { name: IconName; size?: number; color?: string }) => (

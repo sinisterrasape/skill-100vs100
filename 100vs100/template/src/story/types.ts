@@ -2,7 +2,7 @@ import type { IconName } from "../hud/Icons";
 
 export type IslandKey = "A" | "B"; // A = 100 primeros, B = 100 últimos
 export type View = "both" | "A" | "B" | "A-camp" | "B-beach" | "B-hill" | "A-meet" | "B-camp" | "sky";
-export type Weather = "sun" | "dusk" | "storm" | "night";
+export type Weather = "sun" | "dusk" | "storm" | "night" | "ash"; // ash (v2.6): lluvia de ceniza gris de un volcán
 // build = the goal under construction (ship, tower, city… see GOAL in config.ts) · field = open ground for any action
 export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist" | "ship" | "cliff" | "build" | "field"
   // more corners of the island
@@ -26,7 +26,9 @@ export type PropId =
   // Exp 006
   | "ballot" | "scroll" | "shell" | "fan" | "whip"
   // Exp 007: hoe, shepherd crook, copper coil (dynamo), chalk, bag of coffee beans, fishing hook line
-  | "hoe" | "crook" | "coil" | "chalk" | "beans" | "hook";
+  | "hoe" | "crook" | "coil" | "chalk" | "beans" | "hook"
+  // Exp 008 (v2.6): coa (digging stick with a sharpened tip), breadfruit
+  | "coa" | "bread";
 // objects placed on the ground of a close-up set (see three/props.tsx)
 export type SceneObjId =
   | "grave" | "tent" | "crate" | "fishpile" | "cocopile" | "woodpile" | "rockpile" | "campfire" | "well" | "crop"
@@ -37,7 +39,10 @@ export type SceneObjId =
   // Exp 006
   | "ballotbox" | "throne" | "granary" | "podium" | "canoe" | "shellpile" | "quarantine"
   // Exp 007
-  | "goat" | "wheelbarrow" | "pulley" | "brickmold" | "bricks" | "stall" | "dynamo" | "noria" | "rice" | "chalkpc" | "rulesboard" | "supplies" | "window";
+  | "goat" | "wheelbarrow" | "pulley" | "brickmold" | "bricks" | "stall" | "dynamo" | "noria" | "rice" | "chalkpc" | "rulesboard" | "supplies" | "window"
+  // Exp 008 (v2.6): coa leaning on a wall, relic (the coa hung on a wall with a red cloth), yuca pile, breadfruit pile,
+  //   empty hammock between two posts, foreign fort (palisade + flag), dead/withered tree, sacks of grain, ash heap
+  | "coa" | "relic" | "yucapile" | "breadpile" | "hammock" | "fort" | "deadtree" | "sacks" | "ashpile";
 export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
 // any key of CAST in cast.ts (as many named characters as the story needs)
 export type CharId = string;
@@ -46,7 +51,8 @@ export type LabelColor = "A" | "B" | "red" | "yellow" | "white";
 
 export type Expr = "neutral" | "happy" | "sad" | "angry" | "surprised";
 // prop = object in the hand · sign = text on a protest sign · size = scale (babies ≈ 0.55)
-export type CastRef = { id: CharId; pose?: Pose; tag?: string; expr?: Expr; prop?: PropId; sign?: string; size?: number };
+// hammock (v2.6): with pose lie/sleep, the character lies in a hammock hung between two posts
+export type CastRef = { id: CharId; pose?: Pose; tag?: string; expr?: Expr; prop?: PropId; sign?: string; size?: number; hammock?: boolean };
 
 // campPose: what the crowd gathered at the camp of the island in view is doing
 // finish = fireworks over that island's finished goal (tower, city…); sail = only when the goal is a ship
@@ -68,6 +74,12 @@ export type SetScene = {
   lit?: boolean; // street/dock/powerhouse/clinic: street lights on
   flooded?: boolean; // paddy: flooded by the storm (v2.5)
   stone?: boolean; // street/village: stone houses (default: stone on A, wood on B)
+  // v2.6 (Exp 008): blight = plague on the trees (yellow/brown leaves, rotten fruit) · ash = volcanic ash (everything green turns grey)
+  //   dry = drought (grass turns straw-coloured)
+  blight?: boolean;
+  ash?: boolean;
+  dry?: boolean;
+  crowdPose?: Pose; // v2.6: what all the extras of the set are doing (sleep, sit, work, eat, cheer, protest…)
 };
 export type CardScene = { kind: "card"; title: string; sub?: string; tone?: "dark" | "red" | "gold" };
 export type ChartScene = { kind: "chart" };
@@ -99,7 +111,10 @@ export type FxKind = "dinner" | "fish3" | "raft" | "tide" | "fishLost" | "deadPh
   | "ration" | "vote" | "compare" | "palaceShip"
   // Exp 007 (v2.5): checks (the 10 town boxes of both islands, read from checksAt in sim.ts; names = boxes to flash)
   //   sequence (names appear one after another with arrows) · power (two light meters with the 75 % goal line, count = [A, B])
-  | "checks" | "sequence" | "power";
+  | "checks" | "sequence" | "power"
+  // Exp 008 (v2.6): work = how hard people work, gauges 0-100 with the "normal = 100" mark (names = up to 3 labels, count = values;
+  //   fxSide colours a single gauge; more than 2 values: pass `works`)
+  | "work";
 // Effect drawn on a character in a close-up
 export type Mark = { id: CharId; kind: "injury" | "tremble" | "dizzy" | "angry" };
 
@@ -120,6 +135,7 @@ export type Beat = {
   names?: string[];
   fxSide?: "A" | "B";
   count?: [number, number] | [number];
+  works?: number[]; // v2.6: values of the "work" panel when there are 3 gauges
   fxTitle?: string;
   fxIcon?: IconName;
   mark?: Mark;

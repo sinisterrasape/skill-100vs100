@@ -14,7 +14,7 @@ export type KidLook = {
   hairStyle?: "short" | "long" | "bun" | "bald" | "curly";
   beard?: boolean;
   // clothing details so the narration can be shown literally
-  pattern?: "plaid" | "stripes"; // drawn on the shirt with `pattern2`
+  pattern?: "plaid" | "stripes" | "floral"; // drawn on the shirt with `pattern2` (floral = camisa de flores, v2.6)
   pattern2?: string;
   hood?: boolean; // hoodie: hood behind the head, kangaroo pocket, drawstrings
   shoes?: string; // shoe colour (e.g. white sneakers)
@@ -344,6 +344,13 @@ export const Kid = ({
             ? [0.2, 0.5, 0.8].map((y) => <Box key={`h${y}`} p={[0, y * H, torsoD / 2 + 0.005]} s={[torsoW + 0.01, 0.07, 0.02]} c={look.pattern2 ?? "#222"} />)
                 .concat([-0.25, 0, 0.25].map((x) => <Box key={`v${x}`} p={[x * torsoW, 0.45 * H, torsoD / 2 + 0.01]} s={[0.07, 0.95 * H, 0.02]} c={look.pattern2 ?? "#222"} />))
                 .concat([-0.25, 0, 0.25].map((x) => <Box key={`b${x}`} p={[x * torsoW, 0.45 * H, -torsoD / 2 - 0.01]} s={[0.07, 0.95 * H, 0.02]} c={look.pattern2 ?? "#222"} />))
+            : null}
+          {look.pattern === "floral"
+            ? ([[-0.28, 0.2], [0.22, 0.32], [-0.05, 0.6], [0.3, 0.78], [-0.3, 0.82]] as const).flatMap(([x, y], i) =>
+                [1, -1].flatMap((side) => [
+                  <Box key={`f${i}${side}`} p={[x * torsoW, y * H, side * (torsoD / 2 + 0.01)]} s={[0.2, 0.2, 0.02]} c={look.pattern2 ?? "#ffffff"} />,
+                  <Box key={`c${i}${side}`} p={[x * torsoW, y * H, side * (torsoD / 2 + 0.02)]} s={[0.08, 0.08, 0.02]} c="#ffd23f" />,
+                ]))
             : null}
           {look.pattern === "stripes"
             ? [0.12, 0.32, 0.52, 0.72].map((y) => <Box key={y} p={[0, y * H, 0]} s={[torsoW + 0.02, 0.09, torsoD + 0.02]} c={look.pattern2 ?? "#fff"} />)

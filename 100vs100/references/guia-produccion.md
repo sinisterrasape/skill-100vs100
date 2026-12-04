@@ -72,7 +72,13 @@ Equipo de referencia: Windows 11, sin GPU dedicada.
     después de cada render.
   - Ten al menos 5 GB libres.
 - **Emojis vacíos en pantalla:** usa los iconos SVG de `hud/Icons.tsx` en los `chips`.
-- **Fuente pixel ilegible:** a 960×540 el «2» parece un «8». Revisa siempre a 1080p (las pruebas ya lo hacen).
+- **Fuente pixel ilegible:** Pixelify Sans en negrita dibujaba «2 8 5 S» como «8 8 S S» y la C como una O
+  («CHENCHO» → «OHENOHO») incluso a 1080p. Desde la v2.6 `hud/fonts.ts` usa **Jersey 15** (con `sizeAdjust`
+  para no mover el diseño) y `npm run stills` renderiza a 1080p por defecto. Revisa igualmente los números del
+  HUD recortando y ampliando con ffmpeg: `ffmpeg -i out/check/fN.jpg -vf "crop=300:85:1100:60,scale=900:-1:flags=neighbor" z.png`.
+- **Rótulos largos del HUD:** el nombre del grupo (p. ej. «TRABAJADORES») se encoge solo desde la v2.6 para no
+  pisar la barra; aun así, mejor 12 letras o menos.
+- **Comillas dobles en la tabla del guion:** si un chip o rótulo ya lleva «…», `tabla_guion.ts` ya no añade otras.
 - **PowerShell:**
   - `Set-Content` y `Out-File` escriben UTF-8 con BOM. Para JSON usa Python o
     `[IO.File]::WriteAllText(..., UTF8Encoding($false))`.

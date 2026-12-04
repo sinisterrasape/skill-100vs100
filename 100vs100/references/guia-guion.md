@@ -1,4 +1,4 @@
-# Guía del guion (guion.ts y short.ts) · v2.5
+# Guía del guion (guion.ts y short.ts) · v2.6
 
 El vídeo entero se dibuja a partir de una lista de **beats**. Cada beat es una frase del narrador junto
 con todo lo que se ve mientras la dice. La duración de cada beat la marca su voz, o `hold` si es más
@@ -50,7 +50,8 @@ largo. Los tipos exactos están en `template/src/story/types.ts`; el ejemplo com
 - `sky`: vista cenital alta.
 
 **Otros campos:**
-- `weather`: `sun`, `dusk`, `night` o `storm`. Con `storm` hay lluvia, relámpagos y truenos automáticos.
+- `weather`: `sun`, `dusk`, `night`, `storm` o `ash` (v2.6). Con `storm` hay lluvia, relámpagos y truenos automáticos;
+  con `ash`, lluvia de ceniza gris, luz de atardecer y hierba gris en la isla.
 - `sail: ["A"]`: solo si `GOAL.kind` es `ship`. La tripulación sube por un tablón y el barco zarpa.
   Pon `hold: 8.5`.
 - `finish: "A"`: fuegos artificiales sobre la meta terminada (torre, ciudad, barco…).
@@ -114,7 +115,17 @@ Decorados de la v2.5 (Exp 007):
 
 Con `GOAL.kind = "town"`, el mapa de la v2.5 dibuja además (campos opcionales de `TownState`): `tents` (tiendas
 mientras no hay casas), `paddies` (arrozales, marrones con `flooded`), `granary`, `market`, `school`, `road` y
-`turbines` (número de norias).
+`turbines` (número de norias). v2.6 (Exp 008): `forest` (0..1, parte del bosque en pie: los árboles del mapa
+desaparecen), `blight` (árboles amarillos y marrones por una plaga), `ash` (árboles y hierba grises) y `fort`
+(fuerte extranjero de madera junto al muelle).
+
+Novedades de los planos cercanos en la v2.6 (Exp 008), válidas en cualquier decorado:
+- `blight: true`: toda la vegetación del decorado se vuelve amarilla y marrón (plaga, sequía de hojas).
+- `ash: true`: la vegetación y el suelo se vuelven grises (ceniza de volcán); combínalo con `time: "dusk"`.
+- `dry: true`: vegetación pajiza (sequía).
+- `crowdPose`: pose común de los figurantes (`work`, `sleep`, `sit`…), p. ej. «todos trabajan menos él».
+- En `cast`, `hammock: true` tumba al personaje en una hamaca entre dos postes (siesta, «acostado, claro»).
+  Su cara se ve poco: si la frase depende de la expresión, mejor `pose: "sleep"` sin hamaca.
 
 El mapa también puede mostrar una obra que crece sobre `GOAL_SPOT` (libre si la meta es un barco):
 `palaceAt(isla, semana)` en `sim.ts` devuelve 0..1 y `three/palace.ts` la dibuja en vóxeles (muros,
@@ -226,6 +237,7 @@ v2.3: mug (taza de café), rope, flask (matraz), wrench, cable, stetho, thermo (
 v2.4: ballot (papeleta), scroll (pergamino/decreto), shell (almeja), fan (abanico real), whip (látigo).
 v2.5: hoe (azadón), crook (cayado de pastor), coil (bobina de dinamo), chalk (tiza), beans (saco de café),
 hook (caña corta con anzuelo grande).
+v2.6: coa (palo de cavar afilado), bread (fruta del pan).
 
 Sustituye al objeto que trae la pose. Si hace falta uno nuevo, añádelo en `three/props.tsx` (`HELD`): las
 herramientas largas se dibujan hacia `-y`, prolongando el brazo más allá de la mano.
@@ -248,6 +260,10 @@ bricks (pila de ladrillos), stall (puesto de mercado), dynamo, noria (rueda de a
 arroz), chalkpc (pizarra con una computadora dibujada), rulesboard (tabla de reglas escritas), supplies (víveres
 del barco), window (pared con ventana, para «mirar por la ventana»). `tent` y `barrel` ya se pueden usar también
 dentro de los constructores de decorados (`obj()` busca en `SCENE` y `SCENE_EXTRA`).
+
+v2.6: coa (palo recargado en la pared), relic (el palo en una vitrina roja con soporte), yucapile (montón de yuca),
+breadpile (montón de fruta del pan), hammock (hamaca vacía), fort (empalizada con puerta), deadtree (árbol seco),
+sacks (pila de costales), ashpile (montón de ceniza).
 
 Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
 
@@ -303,6 +319,11 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
   - `sequence`: pasos numerados que aparecen uno tras otro con flechas (`names`, hasta 4; `fxSide` da el color).
     Útil para «primero una polea, luego una carretilla…» o «falla, desarma, repite».
   - `power`: dos medidores verticales de % con la línea de meta (`count: [A, B]`, `names: ["75"]`).
+
+  Panel de la v2.6 (Exp 008):
+  - `work`: hasta 3 medidores horizontales de «cuánto trabaja» con la marca «NORMAL = 100» (`names` y
+    `count: [80, 13]` o `works`). Los valores ≤ 20 salen en rojo; `fxSide` fija el color del bando.
+  Iconos nuevos para `chips`: coa, volcano, hammock, sword, ship y chain.
 
   Los números de `bars`, `counter` y el HUD usan formato español (punto de miles, coma decimal: `fmtNum`).
 
@@ -403,6 +424,8 @@ al género: «cincuenta y uno casas» es una errata que se coló hasta el render
 `numF()` (uno → una) delante de sustantivos femeninos y `numM()` (uno → un, veintiuno → veintiún) delante de
 masculinos: «veintiún mundos», «treinta y un mundos». Revisa también los textos fijos («en el mes
 cincuenta y dos», «doscientos setenta y cinco») con `scripts/revisar_numeros.py` (v2.5) antes del máster.
+Con años en vez de semanas (`WEEKS_PER_YEAR = 1`, Exp 008), `timeLabel` muestra «AÑO 0 · DÍA n» en los primeros
+días y «AÑO 1.000» con punto de miles; en los chips usa `dot(1100)` → «1.100».
 Excepción: delante de «de cada», «de los»… el número es pronombre y va entero: «noventa y **uno** de cada cien
 mundos», así que ahí usa `num()`, no `numM()`. En el Exp 007 se coló «noventa y un de cada cien» hasta la
 prueba; el revisor ya lo detecta. Lee además la narración completa (`public/audio/guion.json`) una vez antes del
@@ -437,6 +460,11 @@ recuperarse. El marcador de fin de año (`score`) y el gráfico leen lo mismo.
 - **Escenarios (feedback del usuario, Exp 004):** usar muchos lugares distintos de toda la isla; con 2–3
   decorados repetidos el vídeo se vuelve monótono.
 - **Objetos pequeños:** un celular de tamaño real no se ve en plano medio. Los objetos clave se exageran.
+- **Objeto hilo conductor (Exp 008):** si un objeto atraviesa siglos (el palo de Chencho), dale una versión por
+  época: en la mano (`coa`), recargado en la pared (`coa` de suelo), en la sala del rey (`relic`) y de vuelta en
+  la mano del último rey. Y una frase que vuelve: cada vez que se repite, `stamp` con la frase y quién la dice.
+- **Paneles con medidor (Exp 008):** el panel `work` con una sola fila en un plano de mapa no muestra a quién se
+  refiere; ponlo en un plano cercano con el personaje (Ciro sentado en el mercado, «trabaja dos»).
 - **Bebés al final:** márcalos con `noCrew` para que no aparezcan de tripulación en el barco.
 - **Apoyos visuales en cada beat (feedback del usuario, Exp 005):** además de variar los escenarios, cada
   plano lleva chip, panel, ficha o rótulo que refuerce lo narrado. `scripts/tabla_guion.ts` genera

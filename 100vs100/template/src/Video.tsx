@@ -85,7 +85,7 @@ const beatPose = (b: TimedBeat, frame: number): CamPose => {
 
 const weatherOf = (b: TimedBeat) => {
   const w = mapSpec(b).weather ?? "sun";
-  return { storm: w === "storm" ? 1 : 0, dusk: w === "dusk" ? 1 : 0, night: w === "night" ? 1 : 0 };
+  return { storm: w === "storm" ? 1 : 0, dusk: w === "dusk" ? 1 : w === "ash" ? 0.6 : 0, night: w === "night" ? 1 : 0, ash: w === "ash" ? 1 : 0 };
 };
 
 // The world beat whose look the map should show at this frame
@@ -131,6 +131,7 @@ const worldStateRaw = (frame: number) => {
         storm: wPrev.storm + (wCur.storm - wPrev.storm) * t,
         dusk: wPrev.dusk + (wCur.dusk - wPrev.dusk) * t,
         night: wPrev.night + (wCur.night - wPrev.night) * t,
+        ash: wPrev.ash + (wCur.ash - wPrev.ash) * t,
       };
     }
   }
@@ -196,6 +197,7 @@ const WorldLayer = () => {
           town={GOAL.kind === "town" ? { A: townAt("A", week), B: townAt("B", week) } : undefined}
           arrival={arrivalFor(s.beat, frame)}
           palace={{ A: palaceAt("A", week), B: palaceAt("B", week) }}
+          ash={s.ash}
           finish={s.beat.scene.kind === "map" ? s.beat.scene.finish : undefined}
         />
       </AbsoluteFill>
@@ -418,7 +420,7 @@ const BeatOverlay = ({ b }: { b: TimedBeat }) => {
       ) : null}
       {b.fx ? (
         <Motion {...io("fx")} from="right" delay={2}>
-          <FxPanel kind={b.fx} names={b.names} side={b.fxSide} count={b.count} title={b.fxTitle} icon={b.fxIcon} week={b.week} />
+          <FxPanel kind={b.fx} names={b.names} side={b.fxSide} count={b.count} title={b.fxTitle} icon={b.fxIcon} week={b.week} works={b.works} />
         </Motion>
       ) : null}
       {b.mark?.kind === "dizzy" ? <Vignette /> : null}

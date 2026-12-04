@@ -12,7 +12,25 @@ y úsala en Claude Code con `/100vs100`.
 Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH. Opcional: `piper-tts`
 (respaldo de voz local) con su modelo de voz descargado aparte.
 
-## Versión 2.5 (actual)
+## Versión 2.6 (actual)
+
+Lo aprendido en el *Experimento 008* («100 flojos vs 100 trabajadores durante 1.000 años», remake de un vídeo de YouTube):
+
+- **Fuente legible:** Jersey 15 sustituye a Pixelify Sans en negrita, que dibujaba «2 8 5 S» como «8 8 S S» y la C
+  como una O incluso a 1080p; `sizeAdjust` mantiene el tamaño y el diseño. `npm run stills` renderiza a 1080p.
+- Siglos de historia: 1 paso = 1 año (`WEEKS_PER_YEAR = 1`), «AÑO 0 · DÍA n» y «AÑO 1.000» con punto de miles.
+- Plano cercano con `blight` (plaga: árboles amarillos), `ash` (ceniza) o `dry` (sequía) en cualquier decorado,
+  `crowdPose` para los figurantes y hamacas (`hammock: true`). Clima `ash` en el mapa (lluvia de ceniza, hierba gris).
+- Mapa: el bosque se aclara con `forest`, amarillea con `blight`, se agrisa con `ash`, y aparece un fuerte (`fort`).
+- Panel `work` (medidores «NORMAL = 100», en rojo si ≤ 20) e iconos coa, volcán, hamaca, espada, barco y cadena.
+- Objetos: palo de cavar (`coa`) en la mano, en la pared y como reliquia (`relic`), fruta del pan, montones de yuca
+  y de fruta, costales, árbol seco, ceniza y empalizada. Estampado de camisa `floral`.
+- HUD: los nombres de grupo largos se encogen para no pisar la barra.
+- `tabla_guion.ts`: columna «Año» cuando el paso es anual y sin comillas dobles en chips que ya las llevan.
+- Ejemplo completo en `100vs100/references/ejemplo-experimento-008/` (modelo de 100 mundos aldea a aldea con
+  `tune.ts`, 10 idiomas).
+
+## Versión 2.5
 
 Lo aprendido en el *Experimento 007* («100 de pueblo vs 100 de ciudad construyen una ciudad», remake de un vídeo de YouTube):
 

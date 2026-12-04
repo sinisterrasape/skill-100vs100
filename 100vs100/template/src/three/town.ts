@@ -174,6 +174,13 @@ export const townVoxels = (k: IslandKey, s: TownState, night: boolean) => {
     const f = P.filter;
     v.push({ x: f.x, y: f.y + 0.35, z: f.z, sx: 1, sy: 0.7, sz: 0.8, color: "#6d7176" }, { x: f.x, y: f.y + 0.8, z: f.z, sx: 0.9, sy: 0.2, sz: 0.7, color: "#4aa3df" });
   }
+  // v2.6: foreign fort by the pier (palisade + striped flag)
+  if (s.fort) {
+    const p = P.pier;
+    for (let i = 0; i < 5; i++) v.push({ x: p.x + 1.5 + (i % 3) * 0.5, y: 1.2, z: p.z - 2 + Math.floor(i / 3) * 1.4, sx: 0.4, sy: 1.6, sz: 0.4, color: i % 2 ? "#7a5230" : "#8a5f38" });
+    v.push({ x: p.x + 2, y: 1.0, z: p.z - 1.3, sx: 1.6, sy: 0.9, sz: 1.2, color: "#6b4426" });
+    v.push({ x: p.x + 2.6, y: 2.5, z: p.z - 1.3, sx: 0.08, sy: 1.6, sz: 0.08, color: "#bdbdbd" }, { x: p.x + 3.0, y: 3.1, z: p.z - 1.3, sx: 0.7, sy: 0.4, sz: 0.04, color: "#1d3557" });
+  }
   // Toño's antenna on the hill
   if (s.antenna) {
     const a = P.ant;

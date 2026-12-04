@@ -3,7 +3,7 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.5 · generador de formato
+# 100vs100 · v2.6 · generador de formato
 
 **Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
 - Estructura y ritmo de los beats.
@@ -64,6 +64,7 @@ ENCUESTA INICIAL — 100vs100
   | Sobrevivir o extinguirse primero | `population` | La gente que camina por la isla disminuye con la población |
   | Ciudad que crece en habitantes | `town` | Casas, muelle, clínica, farolas… dibujadas según `townAt` (Exp 005) |
   | Marcar una lista de requisitos | `town` + `progressAt` = casillas | Checklist de 10 que se gana y se pierde (`checksAt`, panel `checks`; Exp 007) |
+  | Siglos de historia (reinos, siervos, desigualdad) | `town` + `WEEKS_PER_YEAR = 1` | Barra en %, aldeas y bosque en el HUD, palacio y fuerte en el mapa, plaga y ceniza (Exp 008) |
 
   Si el reto no encaja en ninguno, añade un tipo nuevo en `three/goal.ts`.
 - **Personajes (3):** no hay límite de número y la diversidad es total: cualquier género, altura (`height`),
@@ -71,7 +72,7 @@ ENCUESTA INICIAL — 100vs100
 - **Idioma (5):** si no es español, elige con `edge-tts --list-voices` una voz masculina, cálida y enérgica
   del idioma pedido, parecida a Jorge, y ponla en `MAIN_LANGUAGE` de `config.ts`. Si el idioma usa otra
   escritura (japonés, árabe, hindi, ruso…), añade una fuente Noto de esa escritura como respaldo en
-  `hud/fonts.ts`, porque Pixelify Sans solo cubre alfabetos latino y cirílico.
+  `hud/fonts.ts`, porque la fuente pixel del motor (Jersey 15 desde la v2.6) solo cubre el alfabeto latino.
 - **Duración (6):** la elige el usuario. El narrador dice unas **3,2 palabras por segundo** y cada beat
   dura entre 3 y 6 s. Si el tiempo pedido no encaja con la estructura, propón el más cercano que sí
   encaje y explica por qué. Por ejemplo, 3 min pedidos son ~30–35 beats y caben bien en 3:15.
@@ -102,7 +103,9 @@ ENCUESTA INICIAL — 100vs100
    clínica, muelle, taller, calle, cantera y central eléctrica, y desde la v2.4 palacio (`palace`, crece con
    `hull`) y asamblea al aire libre (`assembly`, con urna), y desde la v2.5 mercado, arrozal, campamento de
    tiendas y prado con cabras. Ninguna combinación decorado + isla más de ~9 veces en 12 min (el Exp 005 usó
-   18 decorados, el Exp 006, 20 y el Exp 007, 25). Cada plano lleva además su apoyo visual (chip,
+   18 decorados, el Exp 006, 20, y los Exp 007 y 008, 25). Desde la v2.6 cualquier decorado se puede
+   «enfermar» (`blight`: árboles amarillos), cubrir de ceniza (`ash`) o secar (`dry`), y los figurantes
+   pueden adoptar una pose común (`crowdPose`). Cada plano lleva además su apoyo visual (chip,
    panel, ficha o rótulo). Si no basta, crea decorados nuevos.
 7. **Toño, personaje fijo del canal.** Sale en cada vídeo con un cameo corto (gorra roja, gafas, bigote),
    vestido del bando de cada isla.
@@ -134,7 +137,14 @@ Antes de escribir, lee las guías:
 - `references/guia-produccion.md`: comandos, tiempos, problemas conocidos y verificación.
 
 Ejemplos:
-- `references/ejemplo-experimento-007/` (**el más reciente**, Pueblo vs Ciudad): las mismas 100 personas
+- `references/ejemplo-experimento-008/` (**el más reciente**, Flojos vs Trabajadores, 11:46 y 164 beats):
+  remake de un vídeo indonesio de 1.000 años; dos islas gemelas en paralelo, **1 paso = 1 año**
+  (`WEEKS_PER_YEAR = 1`, «AÑO 1.000» con punto de miles), barra «aldeas que trabajan para otra» en %,
+  contadores de habitantes, aldeas y % de bosque, objeto hilo conductor (el palo, `coa` y `relic`) y frase
+  que vuelve tres veces, panel `work` (medidores «NORMAL = 100»), hamacas (`hammock: true`), plaga y ceniza
+  en mapa y decorados, fuerte extranjero en el mapa (`fort`) y modelo de 100 mundos aldea a aldea con
+  `tune.ts`. Parte de él si el vídeo recorre siglos o trata del origen de la desigualdad.
+- `references/ejemplo-experimento-007/` (Pueblo vs Ciudad): las mismas 100 personas
   criadas en sitios distintos, meta de **10 casillas** en meses (`CHECKS`/`checksAt`, panel `checks`), contadores
   de habitantes y % de luz en el HUD, tiendas que se convierten en casas en el mapa, cada personaje con dos vidas
   (agricultora/barista, carpintero/técnico, pastor/informático) y modelo de 100 mundos por meses con barrido de
@@ -183,12 +193,15 @@ Lleva una lista de tareas visible. Hay dos pausas de aprobación.
 
 1. **Preparar.** `npm run preparar`: exporta el guion y el idioma, genera la voz, la línea de tiempo y la
    música y los efectos.
-2. **Fotogramas.** Revisa fotogramas con `npm run stills -- <frames>`; para el Short, `COMP=Short` delante.
-   Usa `npm run beats` para elegirlos. Comprueba:
+2. **Fotogramas.** Revisa fotogramas con `npm run stills -- <frames>` (a 1080p desde la v2.6; `SCALE=0.5`
+   para ir más rápido); para el Short, `COMP=Short` delante. Usa `npm run beats` para elegirlos. Comprueba:
    - Que se ve lo que se dice.
    - Que nadie queda tapado ni cortado.
    - Que los carteles se leen.
    - Que las escenas oscuras se distinguen.
+   - Que los números del HUD y las letras de los carteles se leen bien **a 1080p** (recorta y amplía la
+     zona con ffmpeg si hace falta). Pixelify Sans en negrita confundía 2/8, 5/S y C/O; por eso la v2.6
+     usa Jersey 15.
 3. **Pruebas.** Renderiza con `npm run prueba` y `npm run prueba-short`, en segundo plano. Envíalas al
    usuario y **detente** para recoger sus notas. Repite esta fase hasta que lo apruebe.
 
@@ -196,7 +209,9 @@ Lleva una lista de tareas visible. Hay dos pausas de aprobación.
 
 1. **Espacio.** Libera espacio: borra pruebas antiguas, `out/check` y los temporales de Remotion en `%TEMP%`.
    Hacen falta al menos 5 GB libres.
-2. **Render final.** `npm run master` y `npm run short`, en segundo plano.
+2. **Render final.** Antes, vuelve a leer la narración completa (`public/audio/guion.json`) y ejecuta
+   `python scripts/revisar_numeros.py`: ortografía y concordancia de cifras. Después, `npm run master` y
+   `npm run short`, en segundo plano.
 3. **Metadatos y traducciones.** Mientras se renderizan, escribe:
    - Los metadatos del idioma principal, con alto CTR.
    - Las otras 9 adaptaciones culturales, no literales.

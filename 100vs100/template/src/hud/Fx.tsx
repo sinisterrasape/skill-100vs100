@@ -735,9 +735,43 @@ const Power = ({ title, count, goal }: { title: string; count: [number, number];
   );
 };
 
-export const FxPanel = ({ kind, names, side, count, title, icon, week = 0 }: { kind: FxKind; names?: string[]; side?: "A" | "B"; count?: [number, number] | [number]; title?: string; icon?: IconName; week?: number }) => {
+// v2.6 (Exp 008): how hard people work. Horizontal gauges 0-100 with a dashed "NORMAL = 100" mark at the end;
+// names = labels (up to 3), values = count or works. Colour: side of the label (A/B) or red when ≤ 20.
+const Work = ({ title, names, values, side }: { title: string; names: string[]; values: number[]; side?: "A" | "B" }) => {
+  const f = useCurrentFrame();
+  const n = Math.min(3, values.length);
+  const gap = n === 1 ? 0 : n === 2 ? 88 : 70;
+  const dy = n === 1 ? 0 : 16; // room for the "NORMAL = 100" mark above the first row
+  const W = 250;
+  const rows = Array.from({ length: n }, (_, i) => {
+    const target = values[i];
+    const v = interpolate(f, [8 + i * 8, 44 + i * 8], [0, target], { ...clamp, easing: Easing.out(Easing.cubic) });
+    const color = target <= 20 ? COLORS.red : side ? (side === "B" ? COLORS.ultimos : COLORS.primeros) : n === 2 ? (i ? COLORS.ultimos : COLORS.primeros) : COLORS.yellow;
+    const y = (i - (n - 1) / 2) * gap + dy;
+    return (
+      <g key={i} transform={`translate(-185 ${y})`}>
+        <text x={0} y={-14} fill="white" fontFamily={TITLE_FONT} fontSize={n === 3 ? 24 : 28}>{names[i] ?? ""}</text>
+        <rect x={0} y={0} width={W} height={34} rx={8} fill="rgba(255,255,255,0.12)" />
+        <rect x={0} y={0} width={(W * Math.min(100, v)) / 100} height={34} rx={8} fill={color} />
+        <text x={W + 14} y={30} fill={color} fontFamily={TITLE_FONT} fontSize={40}>{Math.round(v)}</text>
+      </g>
+    );
+  });
+  const top = -((n - 1) / 2) * gap - 52 + dy;
+  const bottom = ((n - 1) / 2) * gap + 40 + dy;
+  return (
+    <Panel title={title} color={COLORS.yellow} h={n === 3 ? 260 : 220}>
+      {rows}
+      <line x1={-185 + W} x2={-185 + W} y1={top} y2={bottom} stroke={COLORS.yellow} strokeWidth={4} strokeDasharray="8 6" />
+      <text x={-185 + W - 6} y={top - 4} fill={COLORS.yellow} fontFamily={TITLE_FONT} fontSize={20} textAnchor="end">NORMAL = 100</text>
+    </Panel>
+  );
+};
+
+export const FxPanel = ({ kind, names, side, count, title, icon, week = 0, works }: { kind: FxKind; names?: string[]; side?: "A" | "B"; count?: [number, number] | [number]; title?: string; icon?: IconName; week?: number; works?: number[] }) => {
   const color = side === "B" ? COLORS.ultimos : COLORS.primeros;
   const c2 = (count?.length === 2 ? count : undefined) as [number, number] | undefined;
+  if (kind === "work") return <Work title={title ?? LABELS.fx.work} names={names ?? []} values={works ?? (count as number[] | undefined) ?? [0]} side={side} />;
   if (kind === "checks") return <Checks week={week} names={names ?? []} />;
   if (kind === "sequence") return <Sequence title={title ?? ""} names={names ?? []} color={side ? color : COLORS.yellow} icon={icon} />;
   if (kind === "power") return <Power title={title ?? LABELS.fx.power} count={c2 ?? [0, 0]} goal={Number(names?.[0] ?? 75)} />;

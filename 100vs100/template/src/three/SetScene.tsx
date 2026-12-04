@@ -11,7 +11,7 @@ import { Birds, Fish } from "./Fauna";
 import { SetSky } from "./Sky";
 import { Kid } from "./Kid";
 import { goalVoxels } from "./goal";
-import { SceneObject, SCENE, SCENE_EXTRA } from "./props";
+import { Hammock, SceneObject, SCENE, SCENE_EXTRA } from "./props";
 import { GOAL } from "../story/config";
 import { shipVoxels } from "./ship";
 import type { Voxel } from "./voxels";
@@ -80,6 +80,8 @@ export const castPositions = (spec: SetSpec) => {
   return spec.cast.map((c, i) => {
     const s = slots[i % slots.length];
     if (c.pose === "climb") return { ref: c, pos: [3.2, 2.2, -0.4] as [number, number, number], rot: -0.3 };
+    // in a hammock (v2.6) the body lies across the frame, raised onto the net
+    if (c.hammock && (c.pose === "lie" || c.pose === "sleep")) return { ref: c, pos: [s[0], 0.4, s[2] - 1] as [number, number, number], rot: Math.PI / 2 + 0.25 };
     if (c.pose === "lie" || c.pose === "sleep" || c.pose === "dead") return { ref: c, pos: [s[0], 0, s[2] - 1] as [number, number, number], rot: 0.6 };
     return { ref: c, pos: [s[0], s[1], s[2]] as [number, number, number], rot: s[3] };
   });
@@ -134,6 +136,38 @@ const house = (x: number, z: number, wall: string, roof: string): Voxel[] => [
   { x: x + 0.3, y: 0.7, z: z + 1.31, sx: 0.7, sy: 1.4, sz: 0.05, color: "#3b2414" },
   { x: x - 0.9, y: 1.2, z: z + 1.31, sx: 0.5, sy: 0.5, sz: 0.05, color: "#1d3557" },
 ];
+
+// v2.6 (Exp 008): recolour the greens of a set — blight (plague: leaves yellow/brown, fruit rotten),
+// ash (volcano: every green turns grey) and dry (drought: grass turns straw-coloured).
+const hexHsl = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  if (!d) return { h: 0, s: 0, l };
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  return { h: (h + 360) % 360, s, l };
+};
+const isGreen = (c: string) => {
+  if (!c.startsWith("#") || c.length !== 7) return false;
+  const { h, s } = hexHsl(c);
+  return h >= 70 && h <= 165 && s > 0.2;
+};
+export const recolor = (v: Voxel[], spec: { blight?: boolean; ash?: boolean; dry?: boolean }) => {
+  if (!spec.blight && !spec.ash && !spec.dry) return v;
+  return v.map((b, i) => {
+    const c = b.color ?? "";
+    if (spec.blight && (c === "#ffb020" || c === "#ff9f43")) return { ...b, color: "#6b4a2b" }; // rotten fruit
+    if (!isGreen(c)) return b;
+    const { l } = hexHsl(c);
+    const high = (b.y ?? 0) > 0.6; // leaves and bushes, not the ground
+    if (spec.ash) return { ...b, color: l > 0.42 ? "#9a9a9a" : i % 2 ? "#7d7d7d" : "#858585" };
+    if (spec.blight && high) return { ...b, color: i % 3 === 0 ? "#b5651d" : i % 3 === 1 ? "#d4a017" : "#c9a227" };
+    if (spec.dry && !high) return { ...b, color: i % 2 ? "#c9b27a" : "#bfa56a" };
+    if (spec.dry && high) return { ...b, color: "#9a9a4a" };
+    return b;
+  });
+};
 
 const buildSet = (spec: SetSpec) => {
   const r = mulberry32(spec.set.length * 31 + (spec.island === "A" ? 1 : 2));
@@ -511,7 +545,7 @@ const buildSet = (spec: SetSpec) => {
     v.push({ x: 0, y: 4, z: -18, sx: 34, sy: 8, sz: 2, color: "#4a8f3c" });
   }
   // fire / torch flames handled as emissive (animated in render)
-  return { v, emissive, time };
+  return { v: recolor(v, spec), emissive, time };
 };
 
 const extrasFor = (spec: SetSpec) => {
@@ -532,7 +566,7 @@ const extrasFor = (spec: SetSpec) => {
       pos: [Math.cos(a) * rad, 0, Math.sin(a) * rad * 0.55 - 1.5] as [number, number, number],
       rot: -a - Math.PI / 2,
       seed: i + 3,
-      pose: (spec.set === "ship" || spec.set === "build" ? "work" : r() > 0.7 ? "talk" : "stand") as CastRef["pose"],
+      pose: (spec.crowdPose ?? (spec.set === "ship" || spec.set === "build" ? "work" : r() > 0.7 ? "talk" : "stand")) as CastRef["pose"],
     };
   });
 };
@@ -637,6 +671,9 @@ export const SetScene = ({ spec, frame, segDur, beatStarts, wide }: { spec: SetS
       {spec.set === "powerhouse" ? <WaterWheel t={t} at={[-4, 1.3, -3]} dirty={!!spec.dirty} /> : null}
       {extras.map((e, i) => (
         <Kid key={`x${i}`} look={e.look} pose={e.pose} t={t} seed={e.seed} position={e.pos} rotation={e.rot} />
+      ))}
+      {placed.filter((p) => p.ref.hammock && (p.ref.pose === "lie" || p.ref.pose === "sleep")).map((p, i) => (
+        <Hammock key={`h${i}`} pos={p.pos} rot={p.rot} />
       ))}
       {placed.map((p, i) => {
         const look = CAST[p.ref.id];

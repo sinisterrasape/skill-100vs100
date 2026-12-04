@@ -59,6 +59,8 @@ export type TownState = {
   // opcionales (Exp 007): tiendas de campaña, granero, mercado, escuela, camino, arrozales, inundación y nº de norias
   tents?: number; granary?: boolean; market?: boolean; school?: boolean; road?: boolean; paddies?: number; flooded?: boolean;
   turbines?: number;
+  // opcionales (Exp 008): parte del bosque en pie (0..1), plaga (árboles amarillos), ceniza de volcán y fuerte extranjero
+  forest?: number; blight?: boolean; ash?: boolean; fort?: boolean;
 };
 export const townAt = (id: IslandId, week: number): TownState => ({
   houses: Math.max(4, Math.round(progressAt(id, week) / 9)), stone: 0, ruined: 0, dock: false, clinic: false,

@@ -13,7 +13,7 @@ import { GOAL_SPOT, ISLAND_A, ISLAND_B, ISLANDS, maxGround, SHIP_HILL } from "./
 import { goalVoxels } from "./goal";
 import { GOAL } from "../story/config";
 import { Fireworks } from "./Fauna";
-import { VoxelSet } from "./voxels";
+import { VoxelSet, type Voxel } from "./voxels";
 import { shipVoxels } from "./ship";
 import { palaceVoxels } from "./palace";
 import { townVoxels } from "./town";
@@ -41,7 +41,7 @@ const CameraRig = ({ pose }: { pose: CamPose }) => {
 
 const RAIN_DROPS = 900;
 
-const Rain = ({ center, intensity }: { center: [number, number, number]; intensity: number }) => {
+const Rain = ({ center, intensity, color = "#cfe6ff" }: { center: [number, number, number]; intensity: number; color?: string }) => {
   const frame = useCurrentFrame();
   const ref = useRef<THREE.InstancedMesh>(null);
   const seeds = useMemo(() => {
@@ -70,7 +70,7 @@ const Rain = ({ center, intensity }: { center: [number, number, number]; intensi
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, RAIN_DROPS]} frustumCulled={false}>
       <boxGeometry args={[1, 1, 1]} />
-      <meshBasicMaterial color="#cfe6ff" transparent opacity={0.55} />
+      <meshBasicMaterial color={color} transparent opacity={0.55} />
     </instancedMesh>
   );
 };
@@ -93,6 +93,34 @@ const Ship = ({ ship }: { ship: MapShip }) => {
       <VoxelSet voxels={vox} />
     </group>
   );
+};
+
+// v2.6 (Exp 008): the forest on the map follows TownState.forest (share of trees still standing), turns
+// yellow/brown with a plague (blight) and grey under volcanic ash; the island's grass turns grey with ash too.
+const BLIGHT = ["#c9a227", "#b5651d", "#d4a017"];
+const Trees = ({ k, s }: { k: IslandKey; s?: TownState }) => {
+  const share = Math.round((s?.forest ?? 1) * 40) / 40;
+  const blight = !!s?.blight;
+  const ash = !!s?.ash;
+  const vox = useMemo(() => {
+    const all = ISLANDS[k].trees;
+    const out: Voxel[] = [];
+    for (let i = 0; i + 1 < all.length; i += 2) {
+      const h = (Math.sin((i + (k === "A" ? 1 : 7)) * 12.9898) * 43758.5453) % 1;
+      if (Math.abs(h) > share) continue; // felled for the fields
+      const leaf = all[i + 1];
+      out.push(all[i], ash ? { ...leaf, color: i % 4 ? "#8a8a8a" : "#9a9a9a" } : blight ? { ...leaf, color: BLIGHT[(i / 2) % 3] } : leaf);
+    }
+    return out;
+  }, [k, share, blight, ash]);
+  return <VoxelSet voxels={vox} />;
+};
+const Ground = ({ k, ash }: { k: IslandKey; ash: boolean }) => {
+  const vox = useMemo(
+    () => (ash ? ISLANDS[k].ground.map((g, i) => (/^#(5fa83f|79bd4b|3f8a35)$/.test(g.color ?? "") ? { ...g, color: i % 2 ? "#8d8d8d" : "#9a9a9a" } : g)) : ISLANDS[k].ground),
+    [k, ash],
+  );
+  return <VoxelSet voxels={vox} />;
 };
 
 const Town = ({ k, s, night }: { k: IslandKey; s: TownState; night: boolean }) => {
@@ -143,6 +171,7 @@ export const IslandsScene = ({
   town,
   arrival,
   palace,
+  ash = 0,
 }: {
   pose: CamPose;
   storm: number;
@@ -158,13 +187,14 @@ export const IslandsScene = ({
   town?: { A: TownState; B: TownState }; // GOAL.kind "town": each island's city this month
   arrival?: { x: number; z: number }; // the yearly boat of newcomers sailing in
   palace?: { A: number; B: number }; // Exp 006: how built each island's palace is (0..1, from palaceAt in sim.ts)
+  ash?: number; // v2.6: falling volcanic ash (0..1)
 }) => {
   const { width, height } = useVideoConfig();
   const frame = useCurrentFrame();
   const t = frame / 30;
   const { A: a, B: b } = ISLANDS;
 
-  const dark = Math.min(1, storm * 0.65 + night * 0.55 + dusk * 0.2);
+  const dark = Math.min(1, storm * 0.65 + night * 0.55 + dusk * 0.2 + ash * 0.35);
   const still = storm > 0.5 || night > 0.5;
   const sun = 1.6 * (1 - dark) + flash * 2.5;
   const ambient = 0.9 * (1 - dark * 0.7) + flash * 1.5;
@@ -203,10 +233,10 @@ export const IslandsScene = ({
 
       <VoxelSet voxels={a.lagoon} castShadow={false} />
       <VoxelSet voxels={b.lagoon} castShadow={false} />
-      <VoxelSet voxels={a.ground} />
-      <VoxelSet voxels={b.ground} />
-      <VoxelSet voxels={a.trees} />
-      <VoxelSet voxels={b.trees} />
+      <Ground k="A" ash={!!town?.A.ash} />
+      <Ground k="B" ash={!!town?.B.ash} />
+      <Trees k="A" s={town?.A} />
+      <Trees k="B" s={town?.B} />
       {ships.map((s, i) => (
         <Ship key={i} ship={s} />
       ))}
@@ -229,6 +259,7 @@ export const IslandsScene = ({
       {night > 0.3 ? <pointLight position={[ISLAND_A[0] - 1.4, 4, -6]} intensity={40 * night} distance={16} color="#ffb36b" /> : null}
 
       {storm > 0 ? <Rain center={rainCenter} intensity={storm} /> : null}
+      {ash > 0 ? <Rain center={rainCenter} intensity={ash * 0.8} color="#4a4a4a" /> : null}
     </ThreeCanvas>
   );
 };

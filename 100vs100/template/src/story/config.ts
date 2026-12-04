@@ -76,6 +76,7 @@ export const LABELS = {
     filterLayers: ["PIEDRA", "ARENA", "CARBÓN", "HERVIDO"],
     fuse: "FUSIBLE",
     quiz: "¿CUÁNTOS EVACUADOS?",
+    work: "CUÁNTO TRABAJAN", // panel work (v2.6): medidores con la marca «NORMAL = 100»
   },
 };
 

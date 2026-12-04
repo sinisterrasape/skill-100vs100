@@ -17,7 +17,7 @@ const Pill = ({ e, color }: { e: Extra; color: string }) => (
 );
 const Race = ({ label, value, color, flip, extras = [] }: { label: string; value: number; color: string; flip?: boolean; extras?: Extra[] }) => (
   <div style={{ display: "flex", alignItems: "center", gap: 14, flexDirection: flip ? "row-reverse" : "row" }}>
-    <div style={{ width: 150, textAlign: flip ? "left" : "right", color, fontFamily: TITLE_FONT, fontSize: 26, letterSpacing: 1 }}>{label}</div>
+    <div style={{ width: 150, textAlign: flip ? "left" : "right", color, fontFamily: TITLE_FONT, fontSize: label.length > 10 ? Math.max(18, Math.floor(290 / label.length)) : 26, letterSpacing: label.length > 10 ? 0 : 1, whiteSpace: "nowrap" }}>{label}</div>
     <div style={{ position: "relative", width: 300, height: 26, borderRadius: 13, background: "rgba(255,255,255,0.12)", overflow: "hidden" }}>
       <div
         style={{
