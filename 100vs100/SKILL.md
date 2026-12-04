@@ -3,7 +3,7 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.9 · generador de formato
+# 100vs100 · v2.10 · generador de formato
 
 > **Arranque (v2.9): sigue `PROTOCOLO.md`.** El vídeo se hace en tres sesiones limpias (guion · prueba ·
 > entrega) que se pasan el testigo con `ESTADO.md`, con el modelo adecuado en cada fase. Este archivo y las
@@ -149,7 +149,10 @@ Catálogo:
   muy largos y llenan el contexto); para un ID concreto, `grep -n` y lee solo ese bloque. Regénéralo si añades IDs.
 
 Ejemplos:
-- `references/ejemplo-experimento-010/` (**el más reciente**, Cerebritos vs Musculosos, 10:29 y 147 beats): idea
+- `references/ejemplo-experimento-011/` (**el más reciente**, Con IA vs Sin IA, 11:25 y 144 beats): meta `town`
+  de 10 casillas en días (`WEEKS_PER_YEAR = 1`); la isla con ventaja (IA y paneles `solar`) arrasa hasta que un temporal
+  la tumba (`solarDown`) y gana quien sabe hacerlo sin pantalla; 100 mundos con «IA que enseña».
+- `references/ejemplo-experimento-010/` (Cerebritos vs Musculosos, 10:29 y 147 beats): idea
   propia, meta `town` de 10 casillas en meses (agua, comida, casas, taller, puente, muro, noria, clínica, escuela,
   luz) que se ganan y se pierden; temporal que se lleva casas o agua; puente que se cae (decorado `gorge` y
   `bridgeDown` en el mapa); contador de heridos y enfermos en el HUD; cada isla aprende lo que le falta; final con
@@ -219,7 +222,8 @@ sección). Aquí queda el detalle de cada paso. Lleva una lista de tareas visibl
 1. **Preparar.** `npm run preparar`: exporta el guion y el idioma, genera la voz, la línea de tiempo y la
    música y los efectos.
 2. **Fotogramas.** Revisa fotogramas con `npm run stills -- <frames>` (a 1080p desde la v2.6; `SCALE=0.5`
-   para ir más rápido); para el Short, `COMP=Short` delante. Usa `npm run beats` para elegirlos. Comprueba:
+   para ir más rápido); para el Short, `COMP=Short` delante. Si el puerto 3000 está ocupado (ERR_CONNECTION_RESET),
+   `PORT=3456` delante de `stills`/`hoja`/`hud` (v2.10) y `-- --port=3456` en los renders. Usa `npm run beats` para elegirlos. Comprueba:
    - Que se ve lo que se dice.
    - Que nadie queda tapado ni cortado.
    - Que los carteles se leen.

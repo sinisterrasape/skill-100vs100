@@ -293,6 +293,15 @@ export const SCENE_EXTRA: Record<string, () => B[]> = {
     ...[-0.2, 0, 0.2].map((z): B => [0, 0.72, z * 2, 0.84, 0.04, 0.06, "#8a6a3a"])],
   // rolled-up blueprints on the ground
   blueprint: () => [[0, 0.1, 0, 1.4, 0.2, 0.2, "#2f6fb5"], [0.1, 0.1, 0.35, 1.2, 0.2, 0.2, "#3a7cc4"], [0, 0.3, 0.18, 1.3, 0.2, 0.2, "#2f6fb5"], [0.72, 0.1, 0, 0.04, 0.2, 0.2, "#e8eef6"]],
+  // ---- Exp 011 (v2.9) ----
+  // solar panel on a frame, tilted towards the camera (stepped slabs), cell grid and a charging cable with a phone
+  solar: () => [[-1, 0.55, -0.45, 0.1, 1.1, 0.1, "#9aa0a6"], [1, 0.55, -0.45, 0.1, 1.1, 0.1, "#9aa0a6"], [-1, 0.3, 0.45, 0.1, 0.6, 0.1, "#9aa0a6"], [1, 0.3, 0.45, 0.1, 0.6, 0.1, "#9aa0a6"],
+    ...[0, 1, 2].map((i): B => [0, 1.1 - i * 0.24, -0.4 + i * 0.36, 2.3, 0.08, 0.4, "#1d3557"]),
+    ...[-0.6, 0, 0.6].flatMap((x): B[] => [0, 1, 2].map((i): B => [x, 1.15 - i * 0.24, -0.4 + i * 0.36, 0.03, 0.02, 0.38, "#a8c5e8"])),
+    [0, 0.02, 0.9, 0.06, 0.04, 0.9, "#1b1b1b"], [0, 0.06, 1.35, 0.3, 0.06, 0.5, "#2b2f36"], [0, 0.1, 1.35, 0.24, 0.02, 0.42, "#5ec8ff"]],
+  // the same panel knocked over by the storm: frame on its side, cracked cells, loose cable
+  solarDown: () => [[0, 0.12, 0, 2.3, 0.2, 1.2, "#1d3557"], [-0.4, 0.23, 0.1, 0.9, 0.02, 0.05, "#e8eef6"], [0.2, 0.23, -0.2, 0.05, 0.02, 0.8, "#e8eef6"], [0.5, 0.23, 0.3, 0.6, 0.02, 0.05, "#e8eef6"],
+    [-1.25, 0.5, 0.3, 0.1, 1.0, 0.1, "#9aa0a6"], [1.3, 0.1, -0.7, 0.9, 0.1, 0.1, "#9aa0a6"], [0.9, 0.03, 0.9, 1.2, 0.04, 0.06, "#1b1b1b"], [1.4, 0.05, 1.3, 0.3, 0.06, 0.5, "#2b2f36"]],
 };
 
 // v2.6: hammock drawn under a character lying with `hammock: true` (same position and rotation as the character)

@@ -56,7 +56,9 @@ export type SceneObjId =
   | "cashpile" | "cashfire" | "cashcase" | "safe" | "bankdesk" | "voucherpile" | "coinbowl" | "pricesign" | "salesign"
   // Exp 010 (v2.8): 200 kg boulder, lever on a fulcrum lifting a boulder, drafting table with a blueprint, rack of stone
   //   weights with a bench, stretch of sea wall, fish trap (nasa), rolled blueprint on the ground
-  | "boulder" | "lever" | "drafttable" | "weightrack" | "seawall" | "fishtrap" | "blueprint";
+  | "boulder" | "lever" | "drafttable" | "weightrack" | "seawall" | "fishtrap" | "blueprint"
+  // Exp 011 (v2.9): solar panel with a phone charging · the same panel knocked over by the storm
+  | "solar" | "solarDown";
 export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
 // any key of CAST in cast.ts (as many named characters as the story needs)
 export type CharId = string;

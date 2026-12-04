@@ -20,11 +20,11 @@ const ff = (a) => execFileSync("ffmpeg", ["-v", "error", "-y", ...a]);
 
 (async () => {
   const serveUrl = await bundle({ entryPoint: path.join(__dirname, "..", "src", "index.ts") });
-  const composition = await selectComposition({ serveUrl, id: process.env.COMP || "VideoCompleto", chromiumOptions: { gl: "angle" } });
+  const composition = await selectComposition({ serveUrl, id: process.env.COMP || "VideoCompleto", chromiumOptions: { gl: "angle" }, ...(process.env.PORT ? { port: Number(process.env.PORT) } : {}) });
   const files = [];
   for (const f of frames) {
     const output = path.join(out, `f${f}.jpg`);
-    await renderStill({ composition, serveUrl, frame: f, output, imageFormat: "jpeg", jpegQuality: 70, scale, chromiumOptions: { gl: "angle" } });
+    await renderStill({ composition, serveUrl, frame: f, output, imageFormat: "jpeg", jpegQuality: 70, scale, chromiumOptions: { gl: "angle" }, ...(process.env.PORT ? { port: Number(process.env.PORT) } : {}) });
     files.push(output);
     if (mode === "stills") console.log("ok", f);
   }

@@ -1,4 +1,4 @@
-# Protocolo automático por fases · v2.9
+# Protocolo automático por fases · v2.10
 
 **Este archivo manda sobre el flujo.** Cada vídeo se hace en **tres sesiones limpias**, una por fase. Cada
 sesión lee solo este archivo, `CLAUDE.md` y el `ESTADO.md` del proyecto. Al aprobar el usuario una fase, la
@@ -34,7 +34,8 @@ Cada subagente devuelve **como máximo 15 líneas**: resultado, cifras y problem
    `localization/`, `voz*.json`, `node_modules/`, `out/`. Para un ejemplo anterior, `grep` en
    `references/ejemplo-experimento-0NN/` y lee el trozo.
 2. **Imágenes:** solo `npm run hoja -- <frames>` (3×3 por imagen, hasta 2 hojas por ronda) y
-   `npm run hud -- <frames>` (franjas del HUD a 1080p apiladas). Nunca stills sueltos salvo para ampliar un
+   `npm run hud -- <frames>` (franjas del HUD a 1080p apiladas). Puerto 3000 ocupado → `PORT=3456` delante y
+   `-- --port=3456` en los renders. Nunca stills sueltos salvo para ampliar un
    problema concreto.
 3. **Comandos:** renders y `preparar` en segundo plano con salida a `out/*.log`; lee solo `tail -c 1500` o
    `grep -iE "error|warn"`. `tsc`, `check_guion`, `check`, `tempos`: filtra con `tail`.

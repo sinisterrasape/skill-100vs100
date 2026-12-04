@@ -12,7 +12,17 @@ y úsala en Claude Code con `/100vs100`.
 Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH. Opcional: `piper-tts`
 (respaldo de voz local) con su modelo de voz descargado aparte.
 
-## Versión 2.9 (actual)
+## Versión 2.10 (actual)
+
+Lo aprendido en el *Experimento 011* («100 con IA vs 100 sin IA sobreviven 100 días», meta `town` en días):
+
+- Objetos de escena `solar` (panel solar con un móvil cargando) y `solarDown` (el panel tumbado por el temporal).
+- `stills.cjs` (`stills`, `hoja`, `hud`) acepta `PORT=<n>` cuando el puerto 3000 está ocupado; los renders usan
+  `-- --port=<n>`.
+- `references/ejemplo-experimento-011/`: guion de 144 beats con giro a mitad (la IA arrasa, el temporal rompe los
+  paneles y gana quien sabe hacerlo sin pantalla), unidad de tiempo en días (`WEEKS_PER_YEAR = 1`).
+
+## Versión 2.9
 
 Proceso optimizado para gastar menos contexto, tokens y tiempo (después del *Experimento 010*):
 
