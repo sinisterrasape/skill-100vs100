@@ -116,3 +116,10 @@ Para un idioma principal distinto, elige del mismo modo una voz de `edge-tts --l
   caracteres (22 en japonés) y nunca dejan una palabra suelta en su propio subtítulo.
 - **Textos dentro del vídeo:** carteles, fichas y barras van en el idioma principal; los demás idiomas
   solo se localizan en audio y subtítulos. `RESUMEN.txt` ya lo avisa.
+
+## Lección del Exp 009: árabe y ruso se alargan
+
+En el primer pase de `tempos`, el árabe tuvo 48 frases por encima de ×1,10 y el ruso 28 (pt 5, ja 2, fr 1).
+Al encargar la traducción, pide para **ar y ru** frases de ~85 % de la longitud hablada del español, y que las
+cifras largas («ciento sesenta y siete») vayan en frases cortas. Las frases muy cortas con hueco < 2 s son las
+más difíciles: déjalas en 2–3 palabras. Los subagentes pueden condensar a partir de `tempos` (índice 0-based).
