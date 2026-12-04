@@ -3,7 +3,7 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.7 · generador de formato
+# 100vs100 · v2.8 · generador de formato
 
 **Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
 - Estructura y ritmo de los beats.
@@ -98,12 +98,14 @@ ENCUESTA INICIAL — 100vs100
 4. **Lo que se describe, se lleva puesto.** Si el narrador dice «camisa a cuadros», «sudadera»,
    «pantalón de campana», «bigote», «tote bag»…, el personaje lo lleva (`pattern`, `hood`, `flare`,
    `mustache`, `bag`… y desde la v2.7 `suit` (traje con solapas), `tie`, `patches` (remiendos),
-   `shades` (gafas de sol) y `goldChain` en `cast.ts`) y un `chips` lo nombra en ese beat.
+   `shades` (gafas de sol) y `goldChain`, y desde la v2.8 `muscles` (brazos de
+   culturista), `headband` (cinta en la frente) y `pens` (bolsillo con bolígrafos) en `cast.ts`) y un `chips` lo nombra en ese beat.
 5. **Variedad de escenarios (lo pidió el usuario).** Usa toda la isla: además de playa, cabaña y fogata hay
    selva, río, cueva, mirador, poblado, huerto, rocas, naufragio, escuela y cocina, y desde la v2.3
    clínica, muelle, taller, calle, cantera y central eléctrica, y desde la v2.4 palacio (`palace`, crece con
    `hull`) y asamblea al aire libre (`assembly`, con urna), y desde la v2.5 mercado, arrozal, campamento de
-   tiendas y prado con cabras, y desde la v2.7 banco (`bank`: suelo de mármol, bóveda, mostrador). Ninguna combinación decorado + isla más de ~9 veces en 12 min (el Exp 005 usó
+   tiendas y prado con cabras, y desde la v2.7 banco (`bank`: suelo de mármol, bóveda, mostrador), y desde la v2.8 barranco con puente
+   (`gorge`: `hull` = obra, `broken` = puente partido). Ninguna combinación decorado + isla más de ~9 veces en 12 min (el Exp 005 usó
    18 decorados, el Exp 006, 20, y los Exp 007, 008 y 009, 25). Desde la v2.6 cualquier decorado se puede
    «enfermar» (`blight`: árboles amarillos), cubrir de ceniza (`ash`) o secar (`dry`), y los figurantes
    pueden adoptar una pose común (`crowdPose`). Cada plano lleva además su apoyo visual (chip,
@@ -143,7 +145,14 @@ Catálogo:
   muy largos y llenan el contexto); para un ID concreto, `grep -n` y lee solo ese bloque. Regénéralo si añades IDs.
 
 Ejemplos:
-- `references/ejemplo-experimento-009/` (**el más reciente**, Millonarios vs Pobres, 11:14 y 152 beats): meta
+- `references/ejemplo-experimento-010/` (**el más reciente**, Cerebritos vs Musculosos, 10:29 y 147 beats): idea
+  propia, meta `town` de 10 casillas en meses (agua, comida, casas, taller, puente, muro, noria, clínica, escuela,
+  luz) que se ganan y se pierden; temporal que se lleva casas o agua; puente que se cae (decorado `gorge` y
+  `bridgeDown` en el mapa); contador de heridos y enfermos en el HUD; cada isla aprende lo que le falta; final con
+  «a cada isla le falta lo que peor sabe hacer»; modelo de 100 mundos con habilidades mezcladas por casilla,
+  aprendizaje, máquinas que multiplican la fuerza e isla mixta, ajustado con `tune.ts`. Parte de él si el vídeo
+  compara dos tipos de talento (fuerza/cerebro, arte/ciencia…).
+- `references/ejemplo-experimento-009/` (Millonarios vs Pobres, Millonarios vs Pobres, 11:14 y 152 beats): meta
   `town` de 10 casillas en meses donde COMERCIO solo se marca vendiendo a un barco (año 20), dinero en el HUD
   (`money`, « M$»), banco en el mapa y como decorado, vales e inflación (panel `counter`), panel `cheque`,
   ropa de traje y remiendos, y modelo de 100 mundos mes a mes con `tune.ts` (búsqueda en rejilla contra

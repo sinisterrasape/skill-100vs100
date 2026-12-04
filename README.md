@@ -12,7 +12,23 @@ y úsala en Claude Code con `/100vs100`.
 Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH. Opcional: `piper-tts`
 (respaldo de voz local) con su modelo de voz descargado aparte.
 
-## Versión 2.7 (actual)
+## Versión 2.8 (actual)
+
+Lo aprendido en el *Experimento 010* («100 cerebritos vs 100 musculosos fundan una ciudad», idea propia):
+
+- Decorado `gorge` (barranco con río al fondo y puente que se construye con `hull` y se parte con `broken`; celosía
+  de triángulos en la isla A, troncos y cuerda en la B; cámara alta para ver el hueco). En el mapa: `bridge`,
+  `bridgeDown` y `seawall` (muro en la costa sur) en `townAt`.
+- Ropa: `muscles` (brazos gruesos con bíceps), `headband` (cinta en la frente) y `pens` (bolsillo con bolígrafos).
+- Objetos en la mano: plano (`blueprint`) y pesa de piedra (`dumbbell`). De escena: roca de 200 kg, palanca con
+  punto de apoyo, mesa de dibujo, gimnasio de piedras, tramo de muro, nasa y planos enrollados.
+- Iconos cerebro, bíceps, puente, palanca y plano.
+- Lecciones: el panel `compare` pone sus dos columnas bajo los nombres de las islas (no sirve para un «antes y
+  después» de una sola isla: usa `counter` o chips); en `bars` la unidad se corta con cifras de 4 dígitos (ponla en
+  el título); empate = mismo mes si los finales salen muy pegados.
+- Ejemplo completo en `100vs100/references/ejemplo-experimento-010/`.
+
+## Versión 2.7
 
 Lo aprendido en el *Experimento 009* («100 millonarios vs 100 pobres fundan una ciudad»):
 

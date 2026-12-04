@@ -89,6 +89,8 @@ export const setLocation = (k: IslandKey, set: SetId, shipOnHill: boolean): [num
       return [c[0] - 9, c[2] + 3];
     case "bank":
       return [c[0] + 4, c[2] + 2];
+    case "gorge":
+      return [c[0] - 3, c[2] - 12];
     default:
       return [c[0] - 1.4, c[2] - 7];
   }

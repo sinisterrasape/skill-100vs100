@@ -46,6 +46,8 @@ const basePose = (spec: SetSpec): CamPose => {
       ? { pos: [2, 5.2, 13], target: [0, 1.8, -1.5], fov: 40 }
       : spec.set === "board" || spec.set === "checklist"
         ? { pos: [0, 3.4, 10.5], target: [0, 2.3, -1.5], fov: 40 }
+        : spec.set === "gorge"
+          ? { pos: [1.5, 10, 10.5], target: [0, -1.5, -4], fov: 46 } // v2.8: high enough to see down into the gorge
         : spec.set === "cliff" || spec.set === "lookout"
           ? { pos: [side + 4, 4.5, 10], target: [1, 2.2, -1], fov: 42 }
           : spec.set === "jungle" || spec.set === "river" || spec.set === "powerhouse" || spec.set === "street"
@@ -121,6 +123,53 @@ const tree = (x: number, z: number, h: number, leaf = "#2f7d32", trunk = "#6b4a2
   v.push({ x: x + 0.3, y: h + 1.8, z: z - 0.2, sx: 2.4, sy: 1.2, sz: 2.4, color: leaf === "#2f7d32" ? "#3c9440" : leaf });
   return v;
 };
+// v2.8 (Exp 010): gorge 6 m wide behind the cast, a stream at the bottom, a bridge going across (into the picture).
+//   hull = share of the bridge built (0..1), broken = collapsed in the middle. Island A: plank deck with a truss of
+//   posts and diagonals (calculated); island B: log deck with rope rails (built by force).
+const gorgeVoxels = (spec: SetSpec, r: () => number): Voxel[] => {
+  const v: Voxel[] = [];
+  // rock walls of both edges and the stream at the bottom
+  for (let x = -16; x <= 16; x++) {
+    for (let y = -1; y >= -1.5; y--) {
+      v.push({ x, y, z: -2.6, sz: 0.4, color: (x + y) % 2 ? "#8b8f94" : "#7d8186" });
+      v.push({ x, y, z: -8.4, sz: 0.4, color: y === -1 ? "#6b5a45" : (x + y) % 2 ? "#5a5e63" : "#4d5156" });
+    }
+    for (let z = -8; z <= -3; z++) v.push({ x, y: -2.0, z, color: z >= -6 && z <= -5 ? (r() > 0.5 ? "#3d9be0" : "#358fd4") : r() > 0.5 ? "#5a5e63" : "#666a70" });
+    if (x % 5 === 0) v.push(...rock(x + 0.5, -3.4, 0.7, "#6f7378").map((q) => ({ ...q, y: q.y - 1.5 })));
+  }
+  v.push(...tree(-11, -11, 6), ...tree(10, -12, 7), ...tree(-6, -12.5, 5), ...bush(-9, 2), ...bush(10, 1.5));
+  const built = Math.max(0, Math.min(1, spec.hull ?? 1));
+  const n = Math.round(built * 12);
+  const A = spec.island === "A";
+  const deck = (i: number) => -2.4 - i * 0.5;
+  for (let i = 0; i < 12; i++) {
+    if (i >= n) break;
+    const z = deck(i);
+    // collapsed: the middle planks are gone, the two halves hang down into the gorge
+    if (spec.broken && i >= 4 && i <= 7) continue;
+    const drop = spec.broken ? (i < 4 ? -(i * 0.45) : -((11 - i) * 0.45)) : 0;
+    v.push({ x: 0, y: -0.35 + drop, z, sx: 2.4, sy: 0.16, sz: 0.46, color: A ? (i % 2 ? "#b08a55" : "#a0784a") : i % 2 ? "#7a5230" : "#8a5f38" });
+    if (A) {
+      // truss: posts every second plank, top chord, diagonals made of small cubes
+      for (const sx of [-1.2, 1.2]) {
+        if (i % 2 === 0) v.push({ x: sx, y: 0.35 + drop, z, sx: 0.14, sy: 1.3, sz: 0.14, color: "#6b4426" });
+        v.push({ x: sx, y: 1.0 + drop, z, sx: 0.12, sy: 0.12, sz: 0.52, color: "#6b4426" });
+        v.push({ x: sx, y: (i % 2 ? 0.35 : 0.7) + drop, z, sx: 0.1, sy: 0.1, sz: 0.3, color: "#5c3a20" });
+      }
+    } else {
+      // logs + rope rail
+      for (const sx of [-1.25, 1.25]) {
+        if (i % 3 === 0) v.push({ x: sx, y: 0.25 + drop, z, sx: 0.16, sy: 1.1, sz: 0.16, color: "#5c3a20" });
+        v.push({ x: sx, y: 0.75 + drop, z, sx: 0.06, sy: 0.06, sz: 0.52, color: "#c9a86a" });
+      }
+    }
+  }
+  if (spec.broken) for (const [x, z] of [[-1, -5.4], [0.8, -6.1], [0.2, -4.7]] as const) v.push({ x, y: -1.75, z, sx: 1.8, sy: 0.18, sz: 0.4, color: "#7a5230" });
+  // abutments on both edges
+  if (n > 0) v.push({ x: 0, y: -0.45, z: -1.9, sx: 3, sy: 0.3, sz: 0.8, color: "#9aa0a6" });
+  if (n >= 12) v.push({ x: 0, y: -0.45, z: -8.9, sx: 3, sy: 0.3, sz: 0.8, color: "#9aa0a6" });
+  return v;
+};
 const rock = (x: number, z: number, s: number, c = "#8b8f94"): Voxel[] => [
   { x, y: s * 0.4, z, sx: s * 1.4, sy: s * 0.8, sz: s * 1.2, color: c },
   { x: x + s * 0.2, y: s * 0.95, z: z - s * 0.1, sx: s * 0.9, sy: s * 0.5, sz: s * 0.8, color: "#9aa0a6" },
@@ -175,7 +224,7 @@ const buildSet = (spec: SetSpec) => {
   const emissive: Voxel[] = [];
   const time = spec.time ?? "day";
   const S = spec.set;
-  const grassy = ["meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom", "clinic", "workshop", "street", "powerhouse", "assembly", "market", "camp", "pasture"].includes(S);
+  const grassy = ["gorge", "meeting", "board", "checklist", "field", "river", "lookout", "village", "garden", "classroom", "clinic", "workshop", "street", "powerhouse", "assembly", "market", "camp", "pasture"].includes(S);
   const rocky = S === "cliff" || S === "cave" || S === "rocks";
   const jungle = S === "jungle";
   // ground
@@ -188,6 +237,7 @@ const buildSet = (spec: SetSpec) => {
         continue;
       }
       if ((S === "cliff" || S === "rocks") && z < -4) continue;
+      if (S === "gorge" && z <= -3 && z >= -8) continue; // the chasm (drawn below)
       if (S === "lookout" && z < -3) continue; // the hilltop ends in a drop
       if (S === "river" && z <= -2 && z >= -4) {
         v.push({ x, y: -0.75, z, color: r() > 0.5 ? "#3d9be0" : "#358fd4" }); // stream
@@ -285,6 +335,7 @@ const buildSet = (spec: SetSpec) => {
     for (const x of [-4, 6]) v.push({ x: x + 0.6, y: 4, z: -7.6, sx: 0.12, sy: 5, sz: 0.12, color: "#3f8f2f" });
     for (const [x, z] of [[-3.5, -6.9], [6.5, -5.9], [1.5, -8.8]] as const) v.push({ x, y: 6.2, z, sx: 0.4, sy: 0.4, sz: 0.4, color: "#ffb020" });
   }
+  if (S === "gorge") v.push(...gorgeVoxels(spec, r));
   if (S === "river") {
     // waterfall at the back, rocks along the banks, stepping stones
     const w1 = spec.dirty ? "#7a9a3a" : "#7ec8f5";

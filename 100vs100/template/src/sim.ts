@@ -63,6 +63,8 @@ export type TownState = {
   forest?: number; blight?: boolean; ash?: boolean; fort?: boolean;
   // opcional (Exp 009): edificio del banco
   bank?: boolean;
+  // opcionales (Exp 010, v2.8): puente sobre el río, sus mitades caídas y muro en la costa sur
+  bridge?: boolean; bridgeDown?: boolean; seawall?: boolean;
 };
 export const townAt = (id: IslandId, week: number): TownState => ({
   houses: Math.max(4, Math.round(progressAt(id, week) / 9)), stone: 0, ruined: 0, dock: false, clinic: false,

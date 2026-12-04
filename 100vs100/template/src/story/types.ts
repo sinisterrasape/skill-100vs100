@@ -14,7 +14,9 @@ export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist"
   // Exp 007 (v2.5): market stalls, flooded rice paddy, tent camp, goat pasture
   | "market" | "paddy" | "camp" | "pasture"
   // Exp 009 (v2.7): bank hall (counter with bars, vault door, money sacks)
-  | "bank";
+  | "bank"
+  // Exp 010 (v2.8): gorge with a bridge across it (hull = planks laid, broken = collapsed; A = truss, B = logs and rope)
+  | "gorge";
 export type TimeOfDay = "day" | "dusk" | "night";
 export type Pose =
   | "stand" | "talk" | "point" | "carry" | "lie" | "sit" | "work" | "shake" | "climb" | "cheer" | "hold" | "walk" | "deny"
@@ -32,7 +34,9 @@ export type PropId =
   // Exp 008 (v2.6): coa (digging stick with a sharpened tip), breadfruit
   | "coa" | "bread"
   // Exp 009 (v2.7): briefcase, wad of dollar bills, black credit card, big gold watch, paper IOU (vale) with a stamp, painted shell coin
-  | "briefcase" | "cash" | "card" | "watch" | "voucher" | "coin";
+  | "briefcase" | "cash" | "card" | "watch" | "voucher" | "coin"
+  // Exp 010 (v2.8): unrolled blueprint, stone dumbbell
+  | "blueprint" | "dumbbell";
 // objects placed on the ground of a close-up set (see three/props.tsx)
 export type SceneObjId =
   | "grave" | "tent" | "crate" | "fishpile" | "cocopile" | "woodpile" | "rockpile" | "campfire" | "well" | "crop"
@@ -49,7 +53,10 @@ export type SceneObjId =
   | "coa" | "relic" | "yucapile" | "breadpile" | "hammock" | "fort" | "deadtree" | "sacks" | "ashpile"
   // Exp 009 (v2.7): stacks of cash, campfire burning banknotes, open briefcase full of bills, safe, bank counter,
   //   pile of IOUs (vales), bowl of painted shell coins, price board, «SE VENDE» sign
-  | "cashpile" | "cashfire" | "cashcase" | "safe" | "bankdesk" | "voucherpile" | "coinbowl" | "pricesign" | "salesign";
+  | "cashpile" | "cashfire" | "cashcase" | "safe" | "bankdesk" | "voucherpile" | "coinbowl" | "pricesign" | "salesign"
+  // Exp 010 (v2.8): 200 kg boulder, lever on a fulcrum lifting a boulder, drafting table with a blueprint, rack of stone
+  //   weights with a bench, stretch of sea wall, fish trap (nasa), rolled blueprint on the ground
+  | "boulder" | "lever" | "drafttable" | "weightrack" | "seawall" | "fishtrap" | "blueprint";
 export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
 // any key of CAST in cast.ts (as many named characters as the story needs)
 export type CharId = string;

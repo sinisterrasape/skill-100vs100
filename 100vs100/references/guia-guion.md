@@ -1,4 +1,4 @@
-# Guía del guion (guion.ts y short.ts) · v2.6
+# Guía del guion (guion.ts y short.ts) · v2.8
 
 El vídeo entero se dibuja a partir de una lista de **beats**. Cada beat es una frase del narrador junto
 con todo lo que se ve mientras la dice. La duración de cada beat la marca su voz, o `hold` si es más
@@ -131,6 +131,13 @@ El mapa también puede mostrar una obra que crece sobre `GOAL_SPOT` (libre si la
 `palaceAt(isla, semana)` en `sim.ts` devuelve 0..1 y `three/palace.ts` la dibuja en vóxeles (muros,
 torreón, tejado rojo, torres desde 0,5 y bandera desde 0,8). En la plantilla `palaceAt` devuelve 0.
 
+Decorado de la v2.8 (Exp 010):
+- `gorge`: barranco con río al fondo y un puente que va hacia el fondo del plano. `hull` (0..1) = tablones puestos;
+  `broken` = partido por la mitad, con las dos mitades colgando y tablones en el río. Isla A: celosía de triángulos
+  (puente calculado); isla B: troncos y barandilla de cuerda. La cámara es alta para ver el hueco: en los planos del
+  puente roto no pongas `crowd` (los figurantes lo tapan). En el mapa, `townAt` admite `bridge`, `bridgeDown` y
+  `seawall` (muro de piedra en la costa sur).
+
 Cada decorado tiene su sitio en el minimapa (`setLocation` en `three/islandsLayout.ts`). Si añades uno nuevo:
 constructor en `three/SetScene.tsx`, id en `SetId` (`story/types.ts`) y su caso en `setLocation`.
 
@@ -188,6 +195,9 @@ juan: { name: "JUAN", island: "B", shirt: "#3a86c8", pants: "#2d3b55", hair: "#1
 | `hat` | Sombrero de paja de ala ancha (color) (v2.5) |
 | `apron` | Delantal de barista o cocina (color) |
 | `toolbelt` | Cinturón con herramientas colgando (color) |
+| `muscles` | Brazos gruesos con bíceps (v2.8) |
+| `headband` | Cinta en la frente (color) |
+| `pens` | Bolsillo de la camisa con dos bolígrafos (cerebrito) |
 
 **Si el narrador describe la ropa o el aspecto de alguien, tiene que verse.** «Camisa a cuadros y pantalón
 de campana» → `pattern: "plaid"`, `flare: true`, y un `chips` con esas prendas en ese beat. Si falta una
@@ -238,6 +248,7 @@ v2.4: ballot (papeleta), scroll (pergamino/decreto), shell (almeja), fan (abanic
 v2.5: hoe (azadón), crook (cayado de pastor), coil (bobina de dinamo), chalk (tiza), beans (saco de café),
 hook (caña corta con anzuelo grande).
 v2.6: coa (palo de cavar afilado), bread (fruta del pan).
+v2.8: blueprint (plano desplegado), dumbbell (pesa de piedra).
 
 Sustituye al objeto que trae la pose. Si hace falta uno nuevo, añádelo en `three/props.tsx` (`HELD`): las
 herramientas largas se dibujan hacia `-y`, prolongando el brazo más allá de la mano.
@@ -264,6 +275,10 @@ dentro de los constructores de decorados (`obj()` busca en `SCENE` y `SCENE_EXTR
 v2.6: coa (palo recargado en la pared), relic (el palo en una vitrina roja con soporte), yucapile (montón de yuca),
 breadpile (montón de fruta del pan), hammock (hamaca vacía), fort (empalizada con puerta), deadtree (árbol seco),
 sacks (pila de costales), ashpile (montón de ceniza).
+
+v2.8: boulder (roca de 200 kg), lever (palanca sobre punto de apoyo levantando una roca), drafttable (mesa de dibujo
+con plano), weightrack (gimnasio de piedras: banco y pesas), seawall (tramo de muro de piedra), fishtrap (nasa con un
+pez), blueprint (planos enrollados en el suelo).
 
 Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
 
@@ -324,6 +339,7 @@ Si hace falta uno nuevo, añádelo en `three/props.tsx` (`SCENE`).
   - `work`: hasta 3 medidores horizontales de «cuánto trabaja» con la marca «NORMAL = 100» (`names` y
     `count: [80, 13]` o `works`). Los valores ≤ 20 salen en rojo; `fxSide` fija el color del bando.
   Iconos nuevos para `chips`: coa, volcano, hammock, sword, ship y chain.
+  v2.7: money, bank, card, voucher, up, briefcase, book. v2.8: brain, muscle, bridge, lever, blueprint.
 
   Los números de `bars`, `counter` y el HUD usan formato español (punto de miles, coma decimal: `fmtNum`).
 
@@ -495,5 +511,10 @@ recuperarse. El marcador de fin de año (`score`) y el gráfico leen lo mismo.
   gastarlo y que los saltos (cheque, venta) caigan en el mes exacto del beat que los narra.
 - **Contadores grandes:** un `counter` con «4.000.000» se sale del panel; cuenta en millones (`[0, 4]`) y pon
   la unidad en el título («MILLONES DE $ QUEMADOS»).
+- **Panel `compare` (Exp 010):** sus dos columnas llevan los nombres de las islas; para un «antes y después» de una sola
+  persona o isla usa `counter` o dos chips («ANTES: …», «HOY: …»).
+- **Unidades en `bars`:** con cifras de 4 dígitos («3.000 KG») el texto se corta; pon la unidad en `fxTitle`.
+- **Empates en el barrido:** si los dos finales caen casi siempre a 1 mes, «empate = ≤ 1 mes» da demasiados; usa el
+  mismo mes (Exp 010: 11 empates).
 - **Accesorios y poses:** la cadena de oro queda rara con `sit`; quítasela a quien se sienta. Con `crouch`
   el objeto en la mano apenas se ve: usa `hold` si el objeto es lo que se narra.

@@ -12,7 +12,9 @@ export type IconName =
   // Exp 008 (v2.6): coa (digging stick), volcano, hammock, sword (war), ship (foreign sails), chain (servitude)
   | "coa" | "volcano" | "hammock" | "sword" | "ship" | "chain"
   // Exp 009 (v2.7): money (banknote), bank, card (credit card), voucher (paper IOU), up (rising price), briefcase
-  | "money" | "bank" | "card" | "voucher" | "up" | "briefcase" | "book";
+  | "money" | "bank" | "card" | "voucher" | "up" | "briefcase" | "book"
+  // Exp 010 (v2.8): brain (cerebritos), muscle (flexed arm), bridge, lever, blueprint
+  | "brain" | "muscle" | "bridge" | "lever" | "blueprint";
 
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -196,6 +198,16 @@ const PATHS: Record<IconName, React.ReactNode> = {
   up: <path {...S} d="M4 24l9-9 5 5 10-10M28 17v-7h-7" />,
   briefcase: <path {...S} d="M4 11h24v15H4zM12 11V7h8v4M4 17h24M15 17v3h2v-3" />,
   book: <path {...S} d="M16 8c-3-2-7-3-12-3v19c5 0 9 1 12 3 3-2 7-3 12-3V5c-5 0-9 1-12 3zM16 8v19M8 10h4M8 14h4M20 10h4M20 14h4" />,
+  brain: <path {...S} d="M16 6v20M16 6c-2-2-6-2-7 1-3 0-5 3-4 6-2 2-2 5 0 7 0 3 3 5 6 4 1 2 4 3 5 2M16 6c2-2 6-2 7 1 3 0 5 3 4 6 2 2 2 5 0 7 0 3-3 5-6 4-1 2-4 3-5 2M10 13c2 0 3 1 3 3M22 13c-2 0-3 1-3 3M9 20c2-1 4 0 4 2M23 20c-2-1-4 0-4 2" />,
+  muscle: <path {...S} d="M5 26c1-6 3-10 6-12l3-6c1-2 4-2 5 0l-1 4-3 3c3-1 7-1 10 2 3 3 3 7 0 9-3 1-6 0-8-1-3 1-8 1-12 1z" />,
+  bridge: <path {...S} d="M3 14h26M3 20h26M5 14v10M27 14v10M3 14l7-6 6 6 6-6 7 6M10 8v6M22 8v6M10 20v4M22 20v4" />,
+  lever: <path {...S} d="M3 22l26-8M13 22l3-6 3 6zM24 9a3 3 0 1 0 0.1 0M6 17v-5M4 14l2-2 2 2" />,
+  blueprint: (
+    <g {...S}>
+      <rect x="4" y="6" width="24" height="20" rx="2" />
+      <path d="M8 21h16M8 21l4-8 4 8 4-8 4 8M8 13h16" />
+    </g>
+  ),
 };
 
 export const Icon = ({ name, size = 34, color = "white" }: { name: IconName; size?: number; color?: string }) => (

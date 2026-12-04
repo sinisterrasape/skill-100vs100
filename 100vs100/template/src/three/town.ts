@@ -189,6 +189,26 @@ export const townVoxels = (k: IslandKey, s: TownState, night: boolean) => {
     v.push({ x: p.x + 2, y: 1.0, z: p.z - 1.3, sx: 1.6, sy: 0.9, sz: 1.2, color: "#6b4426" });
     v.push({ x: p.x + 2.6, y: 2.5, z: p.z - 1.3, sx: 0.08, sy: 1.6, sz: 0.08, color: "#bdbdbd" }, { x: p.x + 3.0, y: 3.1, z: p.z - 1.3, sx: 0.7, sy: 0.4, sz: 0.04, color: "#1d3557" });
   }
+  // v2.8 (Exp 010): bridge over the river (or its two halves fallen in the water) and a sea wall on the south coast
+  if ((s.bridge || s.bridgeDown) && P.river.length > 4) {
+    const r = P.river[Math.max(0, Math.floor(P.river.length * 0.3))];
+    if (s.bridge) {
+      v.push({ x: r.x, y: r.y + 0.45, z: r.z, sx: 3.6, sy: 0.16, sz: 1.0, color: "#a0784a" });
+      for (const dz of [-0.45, 0.45]) v.push({ x: r.x, y: r.y + 0.8, z: r.z + dz, sx: 3.6, sy: 0.08, sz: 0.08, color: "#5c3a20" });
+    } else {
+      v.push({ x: r.x - 1.1, y: r.y + 0.15, z: r.z, sx: 1.2, sy: 0.14, sz: 0.9, color: "#7a5230" }, { x: r.x + 1.2, y: r.y + 0.05, z: r.z + 0.2, sx: 1.0, sy: 0.14, sz: 0.8, color: "#8a5f38" });
+    }
+  }
+  if (s.seawall) {
+    const cc = centerOf(k);
+    for (let x = cc[0] - 9; x <= cc[0] + 7; x++) {
+      let zEdge: number | undefined;
+      for (let z = cc[2] + 4; z <= cc[2] + 24; z++) if (groundAt(k, x, z) !== undefined) zEdge = z;
+      if (zEdge === undefined) continue;
+      const y = groundAt(k, x, zEdge) ?? 0.5;
+      v.push({ x, y: y + 0.45, z: zEdge, sx: 1.02, sy: 0.9, sz: 0.8, color: x % 2 ? "#9aa0a6" : "#8b8f94" });
+    }
+  }
   // Toño's antenna on the hill
   if (s.antenna) {
     const a = P.ant;
