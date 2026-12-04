@@ -12,7 +12,24 @@ y úsala en Claude Code con `/100vs100`.
 Requisitos: Node.js, Python con `edge-tts` y `numpy`, ffmpeg/ffprobe en el PATH. Opcional: `piper-tts`
 (respaldo de voz local) con su modelo de voz descargado aparte.
 
-## Versión 2.6 (actual)
+## Versión 2.7 (actual)
+
+Lo aprendido en el *Experimento 009* («100 millonarios vs 100 pobres fundan una ciudad»):
+
+- Decorado `bank` (suelo de mármol, columnas, puerta de bóveda, medallón «$», mostrador, caja fuerte) y banco
+  en el mapa (`bank` en `townAt`).
+- Ropa: `suit` (traje con solapas y mangas), `tie`, `patches` (remiendos en camisa y pantalón), `shades`, `goldChain`.
+- Objetos en la mano: maletín, fajo de billetes, tarjeta, reloj de oro, vale de papel y moneda de concha.
+  De escena: montones de billetes, hoguera de billetes, maletín abierto, caja fuerte, mostrador de banco,
+  montón de vales, cuenco de conchas, tablero de precios y cartel «SE VENDE».
+- Panel `cheque` (cheque gigante con importe animado y sello rojo) e iconos dinero, banco, tarjeta, vale,
+  flecha arriba, maletín y libro.
+- Panel de casillas: los nombres de grupo largos se comprimen (`textLength`) en vez de cortarse.
+- `references/catalogo.md`: catálogo de IDs en una página para no leer los archivos grandes del motor.
+- Proceso: recortes del HUD apilados en una sola imagen y localización con subagentes en paralelo (ahorro de contexto).
+- Ejemplo completo en `100vs100/references/ejemplo-experimento-009/` (con `tune.ts` y `diag.ts`).
+
+## Versión 2.6
 
 Lo aprendido en el *Experimento 008* («100 flojos vs 100 trabajadores durante 1.000 años», remake de un vídeo de YouTube):
 

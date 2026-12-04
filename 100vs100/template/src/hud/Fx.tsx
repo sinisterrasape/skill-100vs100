@@ -654,8 +654,8 @@ const Checks = ({ week, names }: { week: number; names: string[] }) => {
   const nB = now.B.filter(Boolean).length;
   return (
     <Panel title={`${GROUPS.A.short} ${nA} – ${nB} ${GROUPS.B.short}`} color={nA === nB ? COLORS.yellow : nA > nB ? COLORS.primeros : COLORS.ultimos} h={400}>
-      <text x={70} y={-178} fill={COLORS.primeros} fontFamily={TITLE_FONT} fontSize={20} textAnchor="middle">{GROUPS.A.short.slice(0, 6)}</text>
-      <text x={150} y={-178} fill={COLORS.ultimos} fontFamily={TITLE_FONT} fontSize={20} textAnchor="middle">{GROUPS.B.short.slice(0, 6)}</text>
+      <text x={70} y={-178} fill={COLORS.primeros} fontFamily={TITLE_FONT} fontSize={20} textAnchor="middle" {...(GROUPS.A.short.length > 7 ? { textLength: 78, lengthAdjust: "spacingAndGlyphs" } : {})}>{GROUPS.A.short}</text>
+      <text x={150} y={-178} fill={COLORS.ultimos} fontFamily={TITLE_FONT} fontSize={20} textAnchor="middle" {...(GROUPS.B.short.length > 7 ? { textLength: 78, lengthAdjust: "spacingAndGlyphs" } : {})}>{GROUPS.B.short}</text>
       {CHECKS.map((label, i) => {
         const y = -148 + i * 34;
         const hi = names.includes(label);
@@ -768,10 +768,41 @@ const Work = ({ title, names, values, side }: { title: string; names: string[]; 
   );
 };
 
+// ---------------- Exp 009 (v2.7) ----------------
+// Big cheque: names = [payee, concept, stamp?], count = [amount in dollars] (animated up), fxSide colours the frame.
+// A third name stamps it in red across the paper (e.g. «RECHAZADO»).
+const Cheque = ({ title, names, amount, color }: { title: string; names: string[]; amount: number; color: string }) => {
+  const f = useCurrentFrame();
+  const v = Math.round(interpolate(f, [8, 44], [0, amount], { ...clamp, easing: Easing.out(Easing.quad) }));
+  const st = names[2] ? interpolate(f, [52, 60], [2.2, 1], { ...clamp, easing: Easing.out(Easing.quad) }) : 0;
+  return (
+    <Panel title={title} color={color}>
+      <g opacity={pop(f, 0)}>
+        <rect x={-190} y={-92} width={380} height={170} rx={8} fill="#f3f7ec" stroke={color} strokeWidth={5} />
+        <rect x={-190} y={-92} width={380} height={30} rx={8} fill={color} opacity={0.35} />
+        <text x={-176} y={-70} fill="#2b2f36" fontFamily={TITLE_FONT} fontSize={20}>BANCO DE LA ISLA</text>
+        <text x={-176} y={-30} fill="#5f666e" fontFamily={TITLE_FONT} fontSize={20}>PÁGUESE A:</text>
+        <text x={-66} y={-30} fill="#1b1b1b" fontFamily={TITLE_FONT} fontSize={26}>{names[0] ?? ""}</text>
+        <rect x={-176} y={-14} width={352} height={52} rx={4} fill="white" stroke="#bdbdbd" strokeWidth={2} />
+        <text x={0} y={28} fill="#1f6b2e" fontFamily={TITLE_FONT} fontSize={v >= 10000000 ? 46 : 52} textAnchor="middle">${fmtNum(v)}</text>
+        <text x={-176} y={66} fill="#5f666e" fontFamily={TITLE_FONT} fontSize={20}>{names[1] ?? ""}</text>
+        <path d="M60 64c12-14 22 6 34-6s18 4 30-4" stroke="#1d3557" strokeWidth={3} fill="none" />
+      </g>
+      {names[2] ? (
+        <g transform={`translate(0 -6) rotate(-14) scale(${st})`} opacity={st ? 1 : 0}>
+          <rect x={-150} y={-34} width={300} height={68} rx={6} fill="none" stroke="#e63946" strokeWidth={7} />
+          <text x={0} y={18} fill="#e63946" fontFamily={TITLE_FONT} fontSize={50} textAnchor="middle">{names[2]}</text>
+        </g>
+      ) : null}
+    </Panel>
+  );
+};
+
 export const FxPanel = ({ kind, names, side, count, title, icon, week = 0, works }: { kind: FxKind; names?: string[]; side?: "A" | "B"; count?: [number, number] | [number]; title?: string; icon?: IconName; week?: number; works?: number[] }) => {
   const color = side === "B" ? COLORS.ultimos : COLORS.primeros;
   const c2 = (count?.length === 2 ? count : undefined) as [number, number] | undefined;
   if (kind === "work") return <Work title={title ?? LABELS.fx.work} names={names ?? []} values={works ?? (count as number[] | undefined) ?? [0]} side={side} />;
+  if (kind === "cheque") return <Cheque title={title ?? LABELS.fx.cheque} names={names ?? []} amount={count?.[0] ?? 0} color={side ? color : COLORS.yellow} />;
   if (kind === "checks") return <Checks week={week} names={names ?? []} />;
   if (kind === "sequence") return <Sequence title={title ?? ""} names={names ?? []} color={side ? color : COLORS.yellow} icon={icon} />;
   if (kind === "power") return <Power title={title ?? LABELS.fx.power} count={c2 ?? [0, 0]} goal={Number(names?.[0] ?? 75)} />;

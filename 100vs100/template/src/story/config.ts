@@ -77,6 +77,7 @@ export const LABELS = {
     fuse: "FUSIBLE",
     quiz: "¿CUÁNTOS EVACUADOS?",
     work: "CUÁNTO TRABAJAN", // panel work (v2.6): medidores con la marca «NORMAL = 100»
+    cheque: "CHEQUE", // panel cheque (v2.7): cheque gigante (names = [beneficiario, concepto, sello?], count = [importe])
   },
 };
 

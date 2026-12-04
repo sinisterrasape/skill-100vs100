@@ -10,7 +10,9 @@ export type IconName =
   // Exp 006
   | "palace" | "shield" | "shell" | "scroll" | "meeting" | "skull" | "well" | "granary"
   // Exp 008 (v2.6): coa (digging stick), volcano, hammock, sword (war), ship (foreign sails), chain (servitude)
-  | "coa" | "volcano" | "hammock" | "sword" | "ship" | "chain";
+  | "coa" | "volcano" | "hammock" | "sword" | "ship" | "chain"
+  // Exp 009 (v2.7): money (banknote), bank, card (credit card), voucher (paper IOU), up (rising price), briefcase
+  | "money" | "bank" | "card" | "voucher" | "up" | "briefcase" | "book";
 
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -176,6 +178,24 @@ const PATHS: Record<IconName, React.ReactNode> = {
   sword: <path {...S} d="M24 4 10 18M26 6l-2-2M8 16l8 8M9 23l-5 5M12 20l-3 3" />,
   ship: <path {...S} d="M4 22h24l-4 6H8zM16 4v18M16 5l9 13h-9M16 8l-8 10h8" />,
   chain: <path {...S} d="M6 14a5 5 0 0 1 7-7l3 3M26 18a5 5 0 0 1-7 7l-3-3M12 20l8-8" />,
+  money: (
+    <g {...S}>
+      <rect x="3" y="9" width="26" height="14" rx="2" />
+      <circle cx="16" cy="16" r="3.5" />
+      <path d="M7 13v.5M25 19v.5" />
+    </g>
+  ),
+  bank: <path {...S} d="M4 12 16 5l12 7zM6 12v11M11 12v11M16 12v11M21 12v11M26 12v11M3 27h26M4 24h24" />,
+  card: (
+    <g {...S}>
+      <rect x="3" y="8" width="26" height="17" rx="3" />
+      <path d="M3 13h26M7 20h6" />
+    </g>
+  ),
+  voucher: <path {...S} d="M5 7h22v18H5zM9 12h10M9 16h8M21 19a2.5 2.5 0 1 0 0.1 0" />,
+  up: <path {...S} d="M4 24l9-9 5 5 10-10M28 17v-7h-7" />,
+  briefcase: <path {...S} d="M4 11h24v15H4zM12 11V7h8v4M4 17h24M15 17v3h2v-3" />,
+  book: <path {...S} d="M16 8c-3-2-7-3-12-3v19c5 0 9 1 12 3 3-2 7-3 12-3V5c-5 0-9 1-12 3zM16 8v19M8 10h4M8 14h4M20 10h4M20 14h4" />,
 };
 
 export const Icon = ({ name, size = 34, color = "white" }: { name: IconName; size?: number; color?: string }) => (

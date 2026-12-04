@@ -55,6 +55,7 @@ const plan = (k: IslandKey) => {
   const granary = take(c[0] - 6, c[2] + 2);
   const market = take(c[0] + 4, c[2] + 4);
   const school = take(c[0] - 3, c[2] - 2);
+  const bank = take(c[0] + 1, c[2] + 6); // v2.7 (Exp 009)
   // rice paddies on the west side (they do not use house spots)
   const paddies: Spot[] = [];
   for (let gz = -6; gz <= 6 && paddies.length < 8; gz += 3)
@@ -78,7 +79,7 @@ const plan = (k: IslandKey) => {
   // antenna on the hill
   let ant: Spot = { x: c[0] + 6, z: c[2] - 11, y: groundAt(k, c[0] + 6, c[2] - 11) ?? 2 };
   for (let dz = 0; dz < 6 && groundAt(k, ant.x, ant.z) === undefined; dz++) ant = { x: ant.x, z: ant.z + 1, y: groundAt(k, ant.x, ant.z + 1) ?? 2 };
-  return { spots, clinic, filter, river, pier: { x: px, z: pz, y: pierShore }, ant, granary, market, school, paddies };
+  return { spots, clinic, filter, river, pier: { x: px, z: pz, y: pierShore }, ant, granary, market, school, bank, paddies };
 };
 
 const PLANS = { A: plan("A"), B: plan("B") };
@@ -137,6 +138,13 @@ export const townVoxels = (k: IslandKey, s: TownState, night: boolean) => {
     const sc = P.school;
     v.push({ x: sc.x, y: sc.y + 0.6, z: sc.z, sx: 2.4, sy: 1.2, sz: 1.5, color: "#f2e6c4" }, { x: sc.x, y: sc.y + 1.35, z: sc.z, sx: 2.6, sy: 0.3, sz: 1.7, color: "#2b67b0" }, { x: sc.x + 0.9, y: sc.y + 1.8, z: sc.z, sx: 0.3, sy: 0.6, sz: 0.3, color: "#ffd23f" });
     if (night && s.lights) glow.push({ x: sc.x, y: sc.y + 0.7, z: sc.z + 0.76, sx: 1.4, sy: 0.3, sz: 0.04, color: "#fff3c4" });
+  }
+  // v2.7 (Exp 009): bank — pale stone block with columns, a pediment and a gold sign
+  if (s.bank) {
+    const b = P.bank;
+    v.push({ x: b.x, y: b.y + 0.12, z: b.z, sx: 2.6, sy: 0.24, sz: 1.8, color: "#d6caa8" }, { x: b.x, y: b.y + 0.85, z: b.z - 0.15, sx: 2.2, sy: 1.3, sz: 1.3, color: "#ece4cf" });
+    for (const dx of [-0.9, -0.3, 0.3, 0.9]) v.push({ x: b.x + dx, y: b.y + 0.85, z: b.z + 0.65, sx: 0.22, sy: 1.3, sz: 0.22, color: "#f4efe2" });
+    v.push({ x: b.x, y: b.y + 1.62, z: b.z, sx: 2.5, sy: 0.24, sz: 1.7, color: "#cbbf9f" }, { x: b.x, y: b.y + 1.9, z: b.z, sx: 1.6, sy: 0.32, sz: 1.5, color: "#cbbf9f" }, { x: b.x, y: b.y + 1.62, z: b.z + 0.86, sx: 0.5, sy: 0.18, sz: 0.04, color: "#d4a017" });
   }
   // road: a light stone path from the pier inland
   if (s.road) {

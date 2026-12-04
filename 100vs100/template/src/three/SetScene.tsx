@@ -198,7 +198,9 @@ const buildSet = (spec: SetSpec) => {
         v.push({ x, y: dike ? -0.35 : -0.62, z, color: dike ? (r() > 0.5 ? "#7a5a3a" : "#6b4a2b") : spec.flooded ? (r() > 0.5 ? "#8a7550" : "#7d6a48") : r() > 0.5 ? "#6fb8d8" : "#62acd0" });
         continue;
       }
-      const c = S === "palace"
+      const c = S === "bank" && Math.abs(x) <= 12 && z >= -12 && z <= 4
+        ? (x + z) % 2 ? "#ece6d8" : "#cfc3a8" // polished marble checkerboard
+        : S === "palace"
         ? Math.abs(x) <= 1 && z > -6
           ? "#b3262f" // red carpet up to the throne
           : (x + z) % 2 ? "#cfc6b0" : "#bdb39a" // stone courtyard
@@ -543,6 +545,31 @@ const buildSet = (spec: SetSpec) => {
     }
     v.push(...tree(-13, -11, 6), ...tree(13, -11, 7), ...bush(-12, 3), ...bush(12, 4));
     v.push({ x: 0, y: 4, z: -18, sx: 34, sy: 8, sz: 2, color: "#4a8f3c" });
+  }
+  // ---- Exp 009 (v2.7): bank hall ----
+  if (S === "bank") {
+    // back wall in pale stone with columns, a round vault door and a gold «$» medallion; counter, safe and money sacks
+    const stoneC = (x: number, y: number) => ((x + y) % 2 ? "#e3d9bf" : "#d6caa8");
+    for (let x = -12; x <= 12; x++) for (let y = 0; y < 8; y++) {
+      const vault = Math.hypot(x - 6, y - 2.6) < 2.6;
+      v.push({ x, y: y + 0.5, z: -12, color: vault ? (Math.hypot(x - 6, y - 2.6) < 1.2 ? "#9aa3ad" : "#7d858f") : stoneC(x, y) });
+    }
+    v.push({ x: 6, y: 3.1, z: -11.4, sx: 0.4, sy: 0.4, sz: 0.4, color: "#2b2f36" }, { x: 7.3, y: 3.1, z: -11.4, sx: 0.9, sy: 0.18, sz: 0.2, color: "#bdbdbd" });
+    for (const x of [-11, -7, -3, 1]) {
+      for (let y = 0; y < 7; y++) v.push({ x, y: y + 0.5, z: -11, sx: 0.9, sz: 0.9, color: y === 6 ? "#e3d9bf" : "#f4efe2" });
+    }
+    v.push({ x: -5, y: 8.4, z: -11.6, sx: 14, sy: 0.8, sz: 1.2, color: "#cbbf9f" }, { x: 0, y: 8.9, z: -11.6, sx: 26, sy: 0.3, sz: 1.4, color: "#bdb196" });
+    // gold medallion with a dollar sign above the counter
+    v.push({ x: -5, y: 6.4, z: -11.4, sx: 2.0, sy: 2.0, sz: 0.2, color: "#d4a017" }, { x: -5, y: 6.4, z: -11.25, sx: 0.25, sy: 1.6, sz: 0.1, color: "#7a5a10" });
+    for (const y of [6.85, 6.4, 5.95]) v.push({ x: -5, y, z: -11.22, sx: 0.9, sy: 0.18, sz: 0.1, color: "#7a5a10" });
+    obj("bankdesk", -5, -8, 1.2);
+    obj("safe", 9.5, -8.5, 1.1);
+    obj("cashpile", 3.5, -9.5, 1.1);
+    obj("sacks", -10.5, -8, 0.9);
+    // velvet rope queue posts
+    for (const x of [-9, -6, -3]) v.push({ x, y: 0.5, z: -3.5, sx: 0.16, sy: 1, sz: 0.16, color: "#d4a017" });
+    v.push({ x: -6, y: 0.85, z: -3.5, sx: 6, sy: 0.08, sz: 0.08, color: "#9b1c31" });
+    v.push(...palm(-14.5, 2, 6), ...palm(14.5, 1, 7));
   }
   // fire / torch flames handled as emissive (animated in render)
   return { v: recolor(v, spec), emissive, time };

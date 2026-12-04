@@ -3,7 +3,7 @@ name: 100vs100
 description: 'Produce de principio a fin un vídeo de simulación "100 X vs 100 Y" (dos grupos de 100 personas que compiten por un reto: volver a casa en barco, levantar una torre, fundar una ciudad, sobrevivir…) con el ADN audiovisual fijo del Experimento 001: animación 3D voxel con Remotion + three.js, narrador neural, música y efectos generados por código, Short vertical, doblaje sincronizado al milisegundo en 10 idiomas, subtítulos, metadatos de alto CTR y entrega en Entrega_Final.zip. Úsala siempre que el usuario pida un vídeo "100 vs 100", "100 ricos vs 100 pobres", "dos grupos en dos islas", "otro experimento como el anterior", "/100vs100", o cualquier simulación de dos bandos con este formato, aunque no nombre la skill.'
 ---
 
-# 100vs100 · v2.6 · generador de formato
+# 100vs100 · v2.7 · generador de formato
 
 **Lo fijo y lo que cambia.** El ADN audiovisual queda siempre igual:
 - Estructura y ritmo de los beats.
@@ -97,13 +97,14 @@ ENCUESTA INICIAL — 100vs100
    - Si falta una acción o un objeto, créalo en `three/Kid.tsx` o `three/props.tsx`.
 4. **Lo que se describe, se lleva puesto.** Si el narrador dice «camisa a cuadros», «sudadera»,
    «pantalón de campana», «bigote», «tote bag»…, el personaje lo lleva (`pattern`, `hood`, `flare`,
-   `mustache`, `bag`… en `cast.ts`) y un `chips` lo nombra en ese beat.
+   `mustache`, `bag`… y desde la v2.7 `suit` (traje con solapas), `tie`, `patches` (remiendos),
+   `shades` (gafas de sol) y `goldChain` en `cast.ts`) y un `chips` lo nombra en ese beat.
 5. **Variedad de escenarios (lo pidió el usuario).** Usa toda la isla: además de playa, cabaña y fogata hay
    selva, río, cueva, mirador, poblado, huerto, rocas, naufragio, escuela y cocina, y desde la v2.3
    clínica, muelle, taller, calle, cantera y central eléctrica, y desde la v2.4 palacio (`palace`, crece con
    `hull`) y asamblea al aire libre (`assembly`, con urna), y desde la v2.5 mercado, arrozal, campamento de
-   tiendas y prado con cabras. Ninguna combinación decorado + isla más de ~9 veces en 12 min (el Exp 005 usó
-   18 decorados, el Exp 006, 20, y los Exp 007 y 008, 25). Desde la v2.6 cualquier decorado se puede
+   tiendas y prado con cabras, y desde la v2.7 banco (`bank`: suelo de mármol, bóveda, mostrador). Ninguna combinación decorado + isla más de ~9 veces en 12 min (el Exp 005 usó
+   18 decorados, el Exp 006, 20, y los Exp 007, 008 y 009, 25). Desde la v2.6 cualquier decorado se puede
    «enfermar» (`blight`: árboles amarillos), cubrir de ceniza (`ash`) o secar (`dry`), y los figurantes
    pueden adoptar una pose común (`crowdPose`). Cada plano lleva además su apoyo visual (chip,
    panel, ficha o rótulo). Si no basta, crea decorados nuevos.
@@ -136,8 +137,18 @@ Antes de escribir, lee las guías:
 - `references/guia-localizacion.md`: idiomas, voces, alto CTR y sincronización.
 - `references/guia-produccion.md`: comandos, tiempos, problemas conocidos y verificación.
 
+Catálogo:
+- `references/catalogo.md`: todos los IDs del motor (decorados, poses, objetos, paneles, iconos, aspecto) en
+  una página. **Consúltalo en vez de leer `props.tsx`, `SetScene.tsx`, `Kid.tsx` o `Fx.tsx` enteros** (son
+  muy largos y llenan el contexto); para un ID concreto, `grep -n` y lee solo ese bloque. Regénéralo si añades IDs.
+
 Ejemplos:
-- `references/ejemplo-experimento-008/` (**el más reciente**, Flojos vs Trabajadores, 11:46 y 164 beats):
+- `references/ejemplo-experimento-009/` (**el más reciente**, Millonarios vs Pobres, 11:14 y 152 beats): meta
+  `town` de 10 casillas en meses donde COMERCIO solo se marca vendiendo a un barco (año 20), dinero en el HUD
+  (`money`, « M$»), banco en el mapa y como decorado, vales e inflación (panel `counter`), panel `cheque`,
+  ropa de traje y remiendos, y modelo de 100 mundos mes a mes con `tune.ts` (búsqueda en rejilla contra
+  objetivos) y `diag.ts` (mes medio de cada casilla). Parte de él si el vídeo trata de dinero, clases o economía.
+- `references/ejemplo-experimento-008/` (Flojos vs Trabajadores, Flojos vs Trabajadores, 11:46 y 164 beats):
   remake de un vídeo indonesio de 1.000 años; dos islas gemelas en paralelo, **1 paso = 1 año**
   (`WEEKS_PER_YEAR = 1`, «AÑO 1.000» con punto de miles), barra «aldeas que trabajan para otra» en %,
   contadores de habitantes, aldeas y % de bosque, objeto hilo conductor (el palo, `coa` y `relic`) y frase
@@ -201,7 +212,8 @@ Lleva una lista de tareas visible. Hay dos pausas de aprobación.
    - Que las escenas oscuras se distinguen.
    - Que los números del HUD y las letras de los carteles se leen bien **a 1080p** (recorta y amplía la
      zona con ffmpeg si hace falta). Pixelify Sans en negrita confundía 2/8, 5/S y C/O; por eso la v2.6
-     usa Jersey 15.
+     usa Jersey 15. Para ahorrar contexto, recorta solo la franja del HUD (`crop=1920:170:0:0`),
+     apila los recortes con `vstack` en una sola imagen y mira esa imagen.
 3. **Pruebas.** Renderiza con `npm run prueba` y `npm run prueba-short`, en segundo plano. Envíalas al
    usuario y **detente** para recoger sus notas. Repite esta fase hasta que lo apruebe.
 
@@ -216,6 +228,10 @@ Lleva una lista de tareas visible. Hay dos pausas de aprobación.
    - Los metadatos del idioma principal, con alto CTR.
    - Las otras 9 adaptaciones culturales, no literales.
    - `chapters.json`.
+
+   **Encárgaselo a subagentes en segundo plano** (por ejemplo tres: es+en+pt+fr, hi+ar+id, ru+ja+de), con
+   `build_loc.py`, `guia-localizacion.md`, `guion.json` y el ejemplo anterior como referencia: así la
+   conversación principal no se llena con 1.500 líneas traducidas.
 
    Escribe cada idioma como módulo `.py` en el scratchpad y vuélcalo con `npm run loc -- <modulos>`
    (ver `guia-produccion.md`). Valídalo con `npm run check`.

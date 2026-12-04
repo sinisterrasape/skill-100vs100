@@ -12,7 +12,9 @@ export type SetId = "fire" | "beach" | "meeting" | "hut" | "board" | "checklist"
   // Exp 006: king's palace courtyard (hull = how built the palace is) and open-air assembly with ballot box
   | "palace" | "assembly"
   // Exp 007 (v2.5): market stalls, flooded rice paddy, tent camp, goat pasture
-  | "market" | "paddy" | "camp" | "pasture";
+  | "market" | "paddy" | "camp" | "pasture"
+  // Exp 009 (v2.7): bank hall (counter with bars, vault door, money sacks)
+  | "bank";
 export type TimeOfDay = "day" | "dusk" | "night";
 export type Pose =
   | "stand" | "talk" | "point" | "carry" | "lie" | "sit" | "work" | "shake" | "climb" | "cheer" | "hold" | "walk" | "deny"
@@ -28,7 +30,9 @@ export type PropId =
   // Exp 007: hoe, shepherd crook, copper coil (dynamo), chalk, bag of coffee beans, fishing hook line
   | "hoe" | "crook" | "coil" | "chalk" | "beans" | "hook"
   // Exp 008 (v2.6): coa (digging stick with a sharpened tip), breadfruit
-  | "coa" | "bread";
+  | "coa" | "bread"
+  // Exp 009 (v2.7): briefcase, wad of dollar bills, black credit card, big gold watch, paper IOU (vale) with a stamp, painted shell coin
+  | "briefcase" | "cash" | "card" | "watch" | "voucher" | "coin";
 // objects placed on the ground of a close-up set (see three/props.tsx)
 export type SceneObjId =
   | "grave" | "tent" | "crate" | "fishpile" | "cocopile" | "woodpile" | "rockpile" | "campfire" | "well" | "crop"
@@ -42,7 +46,10 @@ export type SceneObjId =
   | "goat" | "wheelbarrow" | "pulley" | "brickmold" | "bricks" | "stall" | "dynamo" | "noria" | "rice" | "chalkpc" | "rulesboard" | "supplies" | "window"
   // Exp 008 (v2.6): coa leaning on a wall, relic (the coa hung on a wall with a red cloth), yuca pile, breadfruit pile,
   //   empty hammock between two posts, foreign fort (palisade + flag), dead/withered tree, sacks of grain, ash heap
-  | "coa" | "relic" | "yucapile" | "breadpile" | "hammock" | "fort" | "deadtree" | "sacks" | "ashpile";
+  | "coa" | "relic" | "yucapile" | "breadpile" | "hammock" | "fort" | "deadtree" | "sacks" | "ashpile"
+  // Exp 009 (v2.7): stacks of cash, campfire burning banknotes, open briefcase full of bills, safe, bank counter,
+  //   pile of IOUs (vales), bowl of painted shell coins, price board, «SE VENDE» sign
+  | "cashpile" | "cashfire" | "cashcase" | "safe" | "bankdesk" | "voucherpile" | "coinbowl" | "pricesign" | "salesign";
 export type SceneProp = { id: SceneObjId; x: number; z: number; rot?: number; s?: number; text?: string };
 // any key of CAST in cast.ts (as many named characters as the story needs)
 export type CharId = string;
@@ -114,7 +121,9 @@ export type FxKind = "dinner" | "fish3" | "raft" | "tide" | "fishLost" | "deadPh
   | "checks" | "sequence" | "power"
   // Exp 008 (v2.6): work = how hard people work, gauges 0-100 with the "normal = 100" mark (names = up to 3 labels, count = values;
   //   fxSide colours a single gauge; more than 2 values: pass `works`)
-  | "work";
+  | "work"
+  // Exp 009 (v2.7): cheque = a big cheque (names = [payee, concept, red stamp?], count = [amount in $])
+  | "cheque";
 // Effect drawn on a character in a close-up
 export type Mark = { id: CharId; kind: "injury" | "tremble" | "dizzy" | "angry" };
 

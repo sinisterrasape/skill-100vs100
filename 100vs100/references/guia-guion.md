@@ -487,3 +487,13 @@ recuperarse. El marcador de fin de año (`score`) y el gráfico leen lo mismo.
 - **Cifras que deben cuadrar entre sí:** en una meta de casillas, revisa que el marcador narrado («seis a seis
   al final del año cuatro») sale de `checksAt`; en el Exp 007 el primer borrador contaba dos veces el centro de
   salud del pueblo.
+- **Una casilla que depende de un evento externo (Exp 009):** si la última casilla solo se marca con un barco
+  (COMERCIO), el final se decide por quién tiene excedente cuando llega, no por quién va delante. En el barrido,
+  si el barco llega cuando las dos islas ya han terminado, sale todo empate: adelanta su ventana (`shipMin`) y haz
+  que el comercio tarde más sin excedente (3–6 meses) para que haya ganador.
+- **Dinero en el HUD (Exp 009):** `HUD_STATS` con `money` y sufijo « M$»; mantenlo a 0 hasta que haya con quién
+  gastarlo y que los saltos (cheque, venta) caigan en el mes exacto del beat que los narra.
+- **Contadores grandes:** un `counter` con «4.000.000» se sale del panel; cuenta en millones (`[0, 4]`) y pon
+  la unidad en el título («MILLONES DE $ QUEMADOS»).
+- **Accesorios y poses:** la cadena de oro queda rara con `sit`; quítasela a quien se sienta. Con `crouch`
+  el objeto en la mano apenas se ve: usa `hold` si el objeto es lo que se narra.
